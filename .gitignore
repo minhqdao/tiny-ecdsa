@@ -2,6 +2,7 @@
 *.o
 *.a
 *.d
+*.dSYM
 tests/test_bigint
 tests/test_modular
 tests/test_curve
@@ -11,3 +12,6 @@ tests/test_hash
 tests/test_api
 examples/sign_verify
 bench/timing
+fuzz/fuzz_verify
+fuzz/seed
+fuzz/corpus/

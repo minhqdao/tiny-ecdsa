@@ -3,6 +3,17 @@ AR     ?= ar
 CFLAGS ?= -std=c99 -Wall -Wextra -Wpedantic -O2
 override CPPFLAGS += -Iinclude -Isrc -MMD -MP
 
+# Apple's clang ships no libFuzzer; Homebrew's LLVM is keg-only, so ask brew.
+# brew prints a path even for an uninstalled formula, so check it exists.
+BREW_LLVM = $(shell brew --prefix llvm 2>/dev/null)
+FUZZ_CC  ?= $(if $(wildcard $(BREW_LLVM)/bin/clang),$(BREW_LLVM)/bin/clang,clang)
+FUZZ_SECONDS ?= 60
+# Without this, UBSan findings print and the run still exits 0.
+FUZZ_FLAGS   := -std=c99 -g -O1 -fsanitize=fuzzer,address,undefined \
+                -fno-sanitize-recover=all -fno-omit-frame-pointer
+# Must stay lazy: NO_OS_RNG adds -DTECDSA_NO_OS_RNG further down.
+FUZZ_CPPFLAGS = $(filter-out -MMD -MP,$(CPPFLAGS))
+
 SRC := src/bigint.c src/modular.c src/curve.c src/curves/p256.c src/ec.c \
        src/ecdsa.c src/sha256.c src/hmac.c src/rfc6979.c src/util.c src/tecdsa.c
 
@@ -19,7 +30,7 @@ OBJ   := $(SRC:.c=.o)
 TESTS := tests/test_bigint tests/test_modular tests/test_curve tests/test_ec \
          tests/test_ecdsa tests/test_hash tests/test_api
 
-.PHONY: all test clean timing
+.PHONY: all test clean timing fuzz fuzz-seed
 .SECONDARY:
 
 all: libtecdsa.a $(EXAMPLES)
@@ -36,6 +47,24 @@ bench/timing: bench/timing.o libtecdsa.a
 timing: bench/timing
 	./bench/timing
 
+fuzz/seed: fuzz/seed.c libtecdsa.a
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $< libtecdsa.a
+
+# From source, not libtecdsa.a: coverage has to reach the library. No .d files,
+# so the headers are listed by hand.
+fuzz/fuzz_verify: fuzz/fuzz_verify.c $(SRC) \
+                  $(wildcard include/*.h src/*.h src/curves/*.h)
+	$(FUZZ_CC) $(FUZZ_CPPFLAGS) $(FUZZ_FLAGS) -o $@ fuzz/fuzz_verify.c $(SRC)
+
+fuzz-seed: fuzz/seed
+	@mkdir -p fuzz/corpus
+	./fuzz/seed fuzz/corpus/valid
+
+fuzz: fuzz/fuzz_verify fuzz-seed
+	@mkdir -p fuzz/crashes
+	./fuzz/fuzz_verify -max_total_time=$(FUZZ_SECONDS) -timeout=60 \
+	                   -max_len=256 -artifact_prefix=fuzz/crashes/ fuzz/corpus
+
 tests/%: tests/%.o libtecdsa.a
 	$(CC) $(LDFLAGS) -o $@ $< libtecdsa.a
 
@@ -47,6 +76,9 @@ test: $(TESTS)
 
 clean:
 	rm -f src/*.[od] src/curves/*.[od] tests/*.[od] examples/*.[od] \
-	      bench/*.[od] $(TESTS) examples/sign_verify bench/timing libtecdsa.a
+	      bench/*.[od] fuzz/*.[od] $(TESTS) examples/sign_verify bench/timing \
+	      fuzz/fuzz_verify fuzz/seed libtecdsa.a
+	rm -rf fuzz/*.dSYM
 
--include $(wildcard src/*.d src/curves/*.d tests/*.d examples/*.d bench/*.d)
+-include $(wildcard src/*.d src/curves/*.d tests/*.d examples/*.d bench/*.d \
+                   fuzz/*.d)
