@@ -6,7 +6,7 @@
 #include "test.h"
 
 static void to_hex(char* out, const uint8_t* in, size_t len) {
-  for (size_t i = 0; i < len; i++) sprintf(out + 2 * i, "%02x", in[i]);
+  for (size_t i = 0; i < len; i++) snprintf(out + 2 * i, 3, "%02x", in[i]);
 }
 
 #define CHECK_HEX(got, expected)            \
