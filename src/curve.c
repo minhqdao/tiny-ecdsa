@@ -1,0 +1,32 @@
+#include "curve.h"
+
+#include "modular.h"
+
+void curve_load(curve_t* c, const curve_params* cp) {
+  c->bytes = cp->bytes;
+  c->limbs = NLIMBS(cp->bytes);
+  bigint_from_bytes(c->p, c->limbs, cp->p, cp->bytes);
+  bigint_from_bytes(c->a, c->limbs, cp->a, cp->bytes);
+  bigint_from_bytes(c->b, c->limbs, cp->b, cp->bytes);
+  bigint_from_bytes(c->gx, c->limbs, cp->gx, cp->bytes);
+  bigint_from_bytes(c->gy, c->limbs, cp->gy, cp->bytes);
+  bigint_from_bytes(c->order, c->limbs, cp->n, cp->bytes);
+}
+
+int curve_is_on_curve(const curve_t* c, const limb_t* x, const limb_t* y) {
+  size_t n = c->limbs;
+  limb_t lhs[BIGINT_MAX_LIMBS], rhs[BIGINT_MAX_LIMBS];
+
+  if (bigint_cmp(x, c->p, n) >= 0 || bigint_cmp(y, c->p, n) >= 0) return 0;
+
+  mod_mul(lhs, y, y, c->p, n);      /* y^2 */
+  mod_mul(rhs, x, x, c->p, n);      /* x^2 */
+  mod_add(rhs, rhs, c->a, c->p, n); /* x^2 + a */
+  mod_mul(rhs, rhs, x, c->p, n);    /* x^3 + ax */
+  mod_add(rhs, rhs, c->b, c->p, n); /* x^3 + ax + b */
+  return bigint_cmp(lhs, rhs, n) == 0;
+}
+
+int curve_is_valid_scalar(const curve_t* c, const limb_t* a) {
+  return !bigint_is_zero(a, c->limbs) && bigint_cmp(a, c->order, c->limbs) < 0;
+}

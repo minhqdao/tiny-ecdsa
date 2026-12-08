@@ -1,0 +1,76 @@
+#ifndef TECDSA_H
+#define TECDSA_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define TECDSA_VERSION "0.1.0"
+
+enum {
+  TECDSA_OK = 0,
+  TECDSA_ERR_INVALID_ARG =
+      -1, /* NULL pointer, or malformed / out-of-range key */
+  TECDSA_ERR_BAD_SIGNATURE = -2, /* the signature does not verify */
+  TECDSA_ERR_RNG = -3            /* the operating system's RNG failed */
+};
+
+/* A curve. Pass &tecdsa_p256; the type is opaque. */
+typedef struct tecdsa_curve tecdsa_curve;
+extern const tecdsa_curve tecdsa_p256;
+
+/* Sizes in bytes for P-256. */
+#define TECDSA_P256_PRIVATE_KEY_BYTES \
+  32 /* big-endian scalar                   */
+#define TECDSA_P256_PUBLIC_KEY_BYTES \
+  65                                   /* SEC1 uncompressed: 0x04 || X || Y   */
+#define TECDSA_P256_SIGNATURE_BYTES 64 /* r || s, big-endian, fixed width */
+#define TECDSA_P256_ENTROPY_BYTES 40   /* input of tecdsa_keygen_from_entropy */
+#define TECDSA_SHA256_DIGEST_BYTES 32
+
+/* The same sizes for any curve. */
+size_t tecdsa_privkey_size(const tecdsa_curve* c);
+size_t tecdsa_pubkey_size(const tecdsa_curve* c);
+size_t tecdsa_sig_size(const tecdsa_curve* c);
+size_t tecdsa_entropy_size(const tecdsa_curve* c);
+
+/* Derives a key pair from caller-supplied random bytes (tecdsa_entropy_size(c)
+ * of them, from a cryptographically secure source). Deterministic: the same
+ * bytes always give the same key. Uses the "extra random bits" method of
+ * FIPS 186-5, so the key is uniform up to a negligible bias. */
+int tecdsa_keygen_from_entropy(const tecdsa_curve* c, const uint8_t* entropy,
+                               uint8_t* priv, uint8_t* pub);
+
+#ifndef TECDSA_NO_OS_RNG
+/* Generates a key pair using the operating system's RNG.
+ * Returns TECDSA_ERR_RNG if the OS cannot provide randomness. */
+int tecdsa_keygen(const tecdsa_curve* c, uint8_t* priv, uint8_t* pub);
+#endif
+
+/* Computes the public key for a private key. */
+int tecdsa_pubkey_from_priv(const tecdsa_curve* c, uint8_t* pub,
+                            const uint8_t* priv);
+
+/* Signs a message digest. The nonce is derived deterministically (RFC 6979),
+ * so no randomness is needed. */
+int tecdsa_sign(const tecdsa_curve* c, uint8_t* sig, const uint8_t* priv,
+                const uint8_t* hash, size_t hash_len);
+
+/* Returns TECDSA_OK if sig is a valid signature of the digest under pub,
+ * TECDSA_ERR_BAD_SIGNATURE if not, TECDSA_ERR_INVALID_ARG for a malformed key.
+ */
+int tecdsa_verify(const tecdsa_curve* c, const uint8_t* sig, const uint8_t* pub,
+                  const uint8_t* hash, size_t hash_len);
+
+/* Convenience: SHA-256 of a message. */
+void tecdsa_sha256(const uint8_t* data, size_t len,
+                   uint8_t out[TECDSA_SHA256_DIGEST_BYTES]);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

@@ -1,0 +1,37 @@
+#ifndef TECDSA_CURVE_H
+#define TECDSA_CURVE_H
+
+#include "bigint.h"
+
+/* Curve y^2 = x^3 + ax + b over GF(p), base point G of prime order `order`.
+ * Raw constants: big-endian, exactly `bytes` bytes each. */
+typedef struct tecdsa_curve {
+  const char* name;
+  size_t bytes;
+  const uint8_t *p, *a, *b, *gx, *gy, *n;
+} curve_params;
+
+/* Working form: constants converted to limbs. */
+typedef struct {
+  size_t bytes;
+  size_t limbs;
+  limb_t p[BIGINT_MAX_LIMBS];
+  limb_t a[BIGINT_MAX_LIMBS];
+  limb_t b[BIGINT_MAX_LIMBS];
+  limb_t gx[BIGINT_MAX_LIMBS];
+  limb_t gy[BIGINT_MAX_LIMBS];
+  limb_t order[BIGINT_MAX_LIMBS];
+} curve_t;
+
+extern const curve_params tecdsa_p256;
+
+void curve_load(curve_t* c, const curve_params* params);
+
+/* 1 if (x, y) is a valid affine point on the curve (coordinates < p), else 0.
+ */
+int curve_is_on_curve(const curve_t* c, const limb_t* x, const limb_t* y);
+
+/* 1 if 0 < a < order, else 0. */
+int curve_is_valid_scalar(const curve_t* c, const limb_t* a);
+
+#endif

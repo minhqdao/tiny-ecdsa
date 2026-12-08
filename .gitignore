@@ -1,0 +1,11 @@
+*.o
+*.a
+*.d
+tests/test_bigint
+tests/test_modular
+tests/test_curve
+tests/test_ec
+tests/test_ecdsa
+tests/test_hash
+tests/test_api
+examples/sign_verify
