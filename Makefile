@@ -1,14 +1,14 @@
 CC     ?= cc
 AR     ?= ar
 CFLAGS ?= -std=c99 -Wall -Wextra -Wpedantic -O2
-CFLAGS += -Iinclude -Isrc -MMD -MP
+override CPPFLAGS += -Iinclude -Isrc -MMD -MP
 
 SRC := src/bigint.c src/modular.c src/curve.c src/curves/p256.c src/ec.c \
        src/ecdsa.c src/sha256.c src/hmac.c src/rfc6979.c src/util.c src/tecdsa.c
 
 # `make NO_OS_RNG=1` leaves out all platform-specific code (run `make clean` first).
 ifdef NO_OS_RNG
-CFLAGS   += -DTECDSA_NO_OS_RNG
+override CPPFLAGS += -DTECDSA_NO_OS_RNG
 EXAMPLES :=
 else
 SRC      += src/rng.c
@@ -37,7 +37,7 @@ test: $(TESTS)
 	@for t in $(TESTS); do ./$$t || exit 1; done
 
 %.o: %.c
-	$(CC) $(CFLAGS) -c -o $@ $<
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
 
 clean:
 	rm -f src/*.[od] src/curves/*.[od] tests/*.[od] examples/*.[od] \
