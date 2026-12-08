@@ -3,7 +3,13 @@
 
 #include "curve.h"
 
-/* Jacobian point: affine (x, y) = (X/Z^2, Y/Z^3). Z == 0 means infinity. */
+/* Projective point: affine (x, y) = (X/Z, Y/Z). Infinity is (0 : 1 : 0),
+ * recognized by Z == 0.
+ *
+ * ec_add and ec_double use the complete formulas of Renes-Costello-Batina,
+ * which are valid for every pair of points on a curve of prime order, with
+ * no special cases and no secret-dependent branches. (Curves with cofactor
+ * > 1 would need all points to lie in the prime-order subgroup.) */
 typedef struct {
   limb_t x[BIGINT_MAX_LIMBS];
   limb_t y[BIGINT_MAX_LIMBS];
@@ -24,7 +30,7 @@ void ec_double(const curve_t* c, ec_point* r, const ec_point* p);
 void ec_add(const curve_t* c, ec_point* r, const ec_point* p,
             const ec_point* q);
 
-/* r = k * p. k has c->limbs limbs. */
+/* r = k * p. k has c->limbs limbs. Constant-time in the value of k. */
 void ec_mul(const curve_t* c, ec_point* r, const limb_t* k, const ec_point* p);
 
 #endif

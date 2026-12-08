@@ -4,6 +4,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* Constant-time notes: key generation, public-key derivation and signing are
+ * written to avoid secret-dependent branches and memory accesses (the private
+ * key and the nonce never steer control flow). Verification handles only
+ * public data. This is a best-effort property of portable C, not a formal
+ * guarantee; see SECURITY.md. */
+
 #ifdef __cplusplus
 extern "C" {
 #endif

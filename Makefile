@@ -19,7 +19,7 @@ OBJ   := $(SRC:.c=.o)
 TESTS := tests/test_bigint tests/test_modular tests/test_curve tests/test_ec \
          tests/test_ecdsa tests/test_hash tests/test_api
 
-.PHONY: all test clean
+.PHONY: all test clean timing
 .SECONDARY:
 
 all: libtecdsa.a $(EXAMPLES)
@@ -29,6 +29,12 @@ libtecdsa.a: $(OBJ)
 
 examples/sign_verify: examples/sign_verify.o libtecdsa.a
 	$(CC) $(LDFLAGS) -o $@ $< libtecdsa.a
+
+bench/timing: bench/timing.o libtecdsa.a
+	$(CC) $(LDFLAGS) -o $@ $< libtecdsa.a
+
+timing: bench/timing
+	./bench/timing
 
 tests/%: tests/%.o libtecdsa.a
 	$(CC) $(LDFLAGS) -o $@ $< libtecdsa.a
@@ -41,6 +47,6 @@ test: $(TESTS)
 
 clean:
 	rm -f src/*.[od] src/curves/*.[od] tests/*.[od] examples/*.[od] \
-	      $(TESTS) examples/sign_verify libtecdsa.a
+	      bench/*.[od] $(TESTS) examples/sign_verify bench/timing libtecdsa.a
 
--include $(wildcard src/*.d src/curves/*.d tests/*.d examples/*.d)
+-include $(wildcard src/*.d src/curves/*.d tests/*.d examples/*.d bench/*.d)

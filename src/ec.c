@@ -1,8 +1,13 @@
 #include "ec.h"
 
 #include "modular.h"
+#include "util.h"
 
 #define MAXL BIGINT_MAX_LIMBS
+
+#define MUL(r, a, b) mod_mul(r, a, b, m, n)
+#define ADD(r, a, b) mod_add(r, a, b, m, n)
+#define SUB(r, a, b) mod_sub(r, a, b, m, n)
 
 static void set_one(limb_t* r, size_t n) {
   bigint_zero(r, n);
@@ -10,15 +15,13 @@ static void set_one(limb_t* r, size_t n) {
 }
 
 void ec_set_infinity(const curve_t* c, ec_point* r) {
-  set_one(r->x, c->limbs);
+  bigint_zero(r->x, c->limbs);
   set_one(r->y, c->limbs);
   bigint_zero(r->z, c->limbs);
 }
 
 int ec_is_infinity(const curve_t* c, const ec_point* p) {
-  limb_t acc = 0;
-  for (size_t i = 0; i < c->limbs; i++) acc |= p->z[i];
-  return acc == 0;
+  return bigint_is_zero(p->z, c->limbs);
 }
 
 void ec_from_affine(const curve_t* c, ec_point* r, const limb_t* x,
@@ -30,118 +33,102 @@ void ec_from_affine(const curve_t* c, ec_point* r, const limb_t* x,
 
 int ec_to_affine(const curve_t* c, limb_t* x, limb_t* y, const ec_point* p) {
   size_t n = c->limbs;
-  limb_t zi[MAXL], zi2[MAXL], zi3[MAXL];
+  const limb_t* m = c->p;
+  limb_t zi[MAXL];
 
   if (ec_is_infinity(c, p)) return 0;
-  mod_inv(zi, p->z, c->p, n);
-  mod_mul(zi2, zi, zi, c->p, n);
-  mod_mul(zi3, zi2, zi, c->p, n);
-  mod_mul(x, p->x, zi2, c->p, n); /* x = X / Z^2 */
-  mod_mul(y, p->y, zi3, c->p, n); /* y = Y / Z^3 */
+  mod_inv(zi, p->z, m, n);
+  MUL(x, p->x, zi); /* x = X / Z */
+  MUL(y, p->y, zi); /* y = Y / Z */
+  secure_zero(zi, sizeof zi);
   return 1;
 }
 
-void ec_double(const curve_t* c, ec_point* r, const ec_point* p) {
-  size_t n = c->limbs;
-  const limb_t* m = c->p;
-  limb_t yy[MAXL], s[MAXL], mm[MAXL], t[MAXL];
-  ec_point o;
-
-  mod_mul(yy, p->y, p->y, m, n); /* Y^2 */
-  mod_mul(s, p->x, yy, m, n);
-  mod_add(s, s, s, m, n);
-  mod_add(s, s, s, m, n); /* S = 4 X Y^2 */
-
-  mod_mul(mm, p->x, p->x, m, n);
-  mod_add(t, mm, mm, m, n);
-  mod_add(mm, t, mm, m, n); /* 3 X^2 */
-  mod_mul(t, p->z, p->z, m, n);
-  mod_mul(t, t, t, m, n);    /* Z^4 */
-  mod_mul(t, t, c->a, m, n); /* a Z^4 */
-  mod_add(mm, mm, t, m, n);  /* M = 3 X^2 + a Z^4 */
-
-  mod_mul(o.x, mm, mm, m, n);
-  mod_sub(o.x, o.x, s, m, n);
-  mod_sub(o.x, o.x, s, m, n); /* X3 = M^2 - 2S */
-
-  mod_mul(yy, yy, yy, m, n); /* Y^4 */
-  mod_add(yy, yy, yy, m, n);
-  mod_add(yy, yy, yy, m, n);
-  mod_add(yy, yy, yy, m, n); /* 8 Y^4 */
-  mod_sub(o.y, s, o.x, m, n);
-  mod_mul(o.y, mm, o.y, m, n);
-  mod_sub(o.y, o.y, yy, m, n); /* Y3 = M (S - X3) - 8 Y^4 */
-
-  mod_mul(o.z, p->y, p->z, m, n);
-  mod_add(o.z, o.z, o.z, m, n); /* Z3 = 2 Y Z */
-
-  *r = o;
-}
-
+/* Complete addition, general a: Algorithm 1 of Renes, Costello, Batina,
+ * "Complete addition formulas for prime order elliptic curves" (2015).
+ * Curve: Y^2 Z = X^3 + a X Z^2 + b Z^3, with b3 = 3b. */
 void ec_add(const curve_t* c, ec_point* r, const ec_point* p,
             const ec_point* q) {
   size_t n = c->limbs;
   const limb_t* m = c->p;
-  limb_t z1z1[MAXL], z2z2[MAXL], u1[MAXL], u2[MAXL], s1[MAXL], s2[MAXL];
-  limb_t h[MAXL], rr[MAXL], hh[MAXL], hhh[MAXL], v[MAXL];
-  ec_point o;
+  limb_t t0[MAXL], t1[MAXL], t2[MAXL], t3[MAXL], t4[MAXL], t5[MAXL];
+  ec_point o; /* (X3, Y3, Z3); lets r alias p or q */
 
-  if (ec_is_infinity(c, p)) {
-    *r = *q;
-    return;
-  }
-  if (ec_is_infinity(c, q)) {
-    *r = *p;
-    return;
-  }
-
-  mod_mul(z1z1, p->z, p->z, m, n);
-  mod_mul(z2z2, q->z, q->z, m, n);
-  mod_mul(u1, p->x, z2z2, m, n); /* U1 = X1 Z2^2 */
-  mod_mul(u2, q->x, z1z1, m, n); /* U2 = X2 Z1^2 */
-  mod_mul(s1, p->y, q->z, m, n);
-  mod_mul(s1, s1, z2z2, m, n); /* S1 = Y1 Z2^3 */
-  mod_mul(s2, q->y, p->z, m, n);
-  mod_mul(s2, s2, z1z1, m, n); /* S2 = Y2 Z1^3 */
-
-  if (bigint_cmp(u1, u2, n) == 0) {
-    if (bigint_cmp(s1, s2, n) == 0)
-      ec_double(c, r, p); /* P == Q */
-    else
-      ec_set_infinity(c, r); /* P == -Q */
-    return;
-  }
-
-  mod_sub(h, u2, u1, m, n);  /* H = U2 - U1 */
-  mod_sub(rr, s2, s1, m, n); /* R = S2 - S1 */
-  mod_mul(hh, h, h, m, n);
-  mod_mul(hhh, h, hh, m, n);
-  mod_mul(v, u1, hh, m, n); /* V = U1 H^2 */
-
-  mod_mul(o.x, rr, rr, m, n);
-  mod_sub(o.x, o.x, hhh, m, n);
-  mod_sub(o.x, o.x, v, m, n);
-  mod_sub(o.x, o.x, v, m, n); /* X3 = R^2 - H^3 - 2V */
-
-  mod_sub(o.y, v, o.x, m, n);
-  mod_mul(o.y, rr, o.y, m, n);
-  mod_mul(s1, s1, hhh, m, n);
-  mod_sub(o.y, o.y, s1, m, n); /* Y3 = R (V - X3) - S1 H^3 */
-
-  mod_mul(o.z, p->z, q->z, m, n);
-  mod_mul(o.z, o.z, h, m, n); /* Z3 = H Z1 Z2 */
+  MUL(t0, p->x, q->x);  /*  1 */
+  MUL(t1, p->y, q->y);  /*  2 */
+  MUL(t2, p->z, q->z);  /*  3 */
+  ADD(t3, p->x, p->y);  /*  4 */
+  ADD(t4, q->x, q->y);  /*  5 */
+  MUL(t3, t3, t4);      /*  6 */
+  ADD(t4, t0, t1);      /*  7 */
+  SUB(t3, t3, t4);      /*  8 */
+  ADD(t4, p->x, p->z);  /*  9 */
+  ADD(t5, q->x, q->z);  /* 10 */
+  MUL(t4, t4, t5);      /* 11 */
+  ADD(t5, t0, t2);      /* 12 */
+  SUB(t4, t4, t5);      /* 13 */
+  ADD(t5, p->y, p->z);  /* 14 */
+  ADD(o.x, q->y, q->z); /* 15 */
+  MUL(t5, t5, o.x);     /* 16 */
+  ADD(o.x, t1, t2);     /* 17 */
+  SUB(t5, t5, o.x);     /* 18 */
+  MUL(o.z, c->a, t4);   /* 19 */
+  MUL(o.x, c->b3, t2);  /* 20 */
+  ADD(o.z, o.x, o.z);   /* 21 */
+  SUB(o.x, t1, o.z);    /* 22 */
+  ADD(o.z, t1, o.z);    /* 23 */
+  MUL(o.y, o.x, o.z);   /* 24 */
+  ADD(t1, t0, t0);      /* 25 */
+  ADD(t1, t1, t0);      /* 26 */
+  MUL(t2, c->a, t2);    /* 27 */
+  MUL(t4, c->b3, t4);   /* 28 */
+  ADD(t1, t1, t2);      /* 29 */
+  SUB(t2, t0, t2);      /* 30 */
+  MUL(t2, c->a, t2);    /* 31 */
+  ADD(t4, t4, t2);      /* 32 */
+  MUL(t0, t1, t4);      /* 33 */
+  ADD(o.y, o.y, t0);    /* 34 */
+  MUL(t0, t5, t4);      /* 35 */
+  MUL(o.x, t3, o.x);    /* 36 */
+  SUB(o.x, o.x, t0);    /* 37 */
+  MUL(t0, t3, t1);      /* 38 */
+  MUL(o.z, t5, o.z);    /* 39 */
+  ADD(o.z, o.z, t0);    /* 40 */
 
   *r = o;
+  secure_zero(&o, sizeof o);
+}
+
+void ec_double(const curve_t* c, ec_point* r, const ec_point* p) {
+  ec_add(c, r, p, p); /* complete: P + P just works */
+}
+
+/* r = a if take == 1, else b. */
+static void ec_select(const curve_t* c, ec_point* r, const ec_point* a,
+                      const ec_point* b, limb_t take) {
+  bigint_select(r->x, a->x, b->x, c->limbs, take);
+  bigint_select(r->y, a->y, b->y, c->limbs, take);
+  bigint_select(r->z, a->z, b->z, c->limbs, take);
 }
 
 void ec_mul(const curve_t* c, ec_point* r, const limb_t* k, const ec_point* p) {
-  ec_point acc;
+  ec_point acc, sum;
   ec_set_infinity(c, &acc);
 
-  /* Left-to-right double-and-add. */
+  /* Double-and-add-always: every bit does one double and one add; the bit
+   * only chooses which result to keep. The loop count is fixed by the
+   * limb count, so leading zeros cost the same as any other bit. */
   for (size_t i = c->limbs * LIMB_BITS; i-- > 0;) {
+    limb_t bit = (k[i / LIMB_BITS] >> (i % LIMB_BITS)) & 1;
     ec_double(c, &acc, &acc);
-    if ((k[i / LIMB_BITS] >> (i % LIMB_BITS)) & 1) ec_add(c, &acc, &acc, p);
+    ec_add(c, &sum, &acc, p);
+    ec_select(c, &acc, &sum, &acc, bit);
   }
   *r = acc;
+  secure_zero(&acc, sizeof acc);
+  secure_zero(&sum, sizeof sum);
 }
+
+#undef MUL
+#undef ADD
+#undef SUB

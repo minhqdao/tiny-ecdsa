@@ -11,6 +11,9 @@ void curve_load(curve_t* c, const curve_params* cp) {
   bigint_from_bytes(c->gx, c->limbs, cp->gx, cp->bytes);
   bigint_from_bytes(c->gy, c->limbs, cp->gy, cp->bytes);
   bigint_from_bytes(c->order, c->limbs, cp->n, cp->bytes);
+  limb_t b2[BIGINT_MAX_LIMBS];
+  mod_add(b2, c->b, c->b, c->p, c->limbs);
+  mod_add(c->b3, b2, c->b, c->p, c->limbs);
 }
 
 int curve_is_on_curve(const curve_t* c, const limb_t* x, const limb_t* y) {

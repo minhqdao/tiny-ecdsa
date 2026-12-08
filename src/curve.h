@@ -18,6 +18,8 @@ typedef struct {
   limb_t p[BIGINT_MAX_LIMBS];
   limb_t a[BIGINT_MAX_LIMBS];
   limb_t b[BIGINT_MAX_LIMBS];
+  limb_t b3[BIGINT_MAX_LIMBS]; /* 3*b mod p, used by the complete addition
+                                  formula */
   limb_t gx[BIGINT_MAX_LIMBS];
   limb_t gy[BIGINT_MAX_LIMBS];
   limb_t order[BIGINT_MAX_LIMBS];

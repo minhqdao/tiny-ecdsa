@@ -113,12 +113,37 @@ static void test_order(void) {
   CHECK(affine_eq(&r, &neg_g)); /* (n-1) G = -G */
 }
 
+static void test_edge_cases(void) {
+  ec_point g, o, r;
+  limb_t zero[M], one[M];
+
+  ec_from_affine(&c, &g, c.gx, c.gy);
+  ec_set_infinity(&c, &o);
+  bigint_zero(zero, c.limbs);
+  bigint_zero(one, c.limbs);
+  one[0] = 1;
+
+  ec_mul(&c, &r, zero, &g);
+  CHECK(ec_is_infinity(&c, &r)); /* 0 * G = O */
+  ec_mul(&c, &r, one, &g);
+  CHECK(affine_eq(&r, &g)); /* 1 * G = G */
+  mul_small(&r, 7, &o);
+  CHECK(ec_is_infinity(&c, &r)); /* 7 * O = O */
+  ec_add(&c, &r, &o, &o);
+  CHECK(ec_is_infinity(&c, &r)); /* O + O = O */
+
+  ec_add(&c, &r, &g, &g); /* G + G = 2G */
+  mul_small(&o, 2, &g);
+  CHECK(affine_eq(&r, &o));
+}
+
 int main(void) {
   curve_load(&c, &tecdsa_p256);
   test_double_vector();
   test_consistency();
   test_infinity();
   test_order();
+  test_edge_cases();
   if (failures) {
     printf("%d check(s) failed\n", failures);
     return 1;

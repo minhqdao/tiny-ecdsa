@@ -10,3 +10,4 @@ tests/test_ecdsa
 tests/test_hash
 tests/test_api
 examples/sign_verify
+bench/timing
