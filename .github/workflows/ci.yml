@@ -49,8 +49,10 @@ jobs:
     name: Address and undefined behavior sanitizers
     runs-on: ubuntu-latest
     env:
-      CC: clang -fsanitize=address,undefined -fno-omit-frame-pointer
+      CC: clang
       CFLAGS: -std=c99 -Wall -Wextra -Wpedantic -Werror -O1 -g
+        -fsanitize=address,undefined -fno-omit-frame-pointer
+      LDFLAGS: -fsanitize=address,undefined
     steps:
       - uses: actions/checkout@v7
       - run: make all test

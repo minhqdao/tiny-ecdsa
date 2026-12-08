@@ -28,10 +28,10 @@ libtecdsa.a: $(OBJ)
 	$(AR) rcs $@ $^
 
 examples/sign_verify: examples/sign_verify.o libtecdsa.a
-	$(CC) -o $@ $< libtecdsa.a
+	$(CC) $(LDFLAGS) -o $@ $< libtecdsa.a
 
 tests/%: tests/%.o libtecdsa.a
-	$(CC) -o $@ $< libtecdsa.a
+	$(CC) $(LDFLAGS) -o $@ $< libtecdsa.a
 
 test: $(TESTS)
 	@for t in $(TESTS); do ./$$t || exit 1; done
