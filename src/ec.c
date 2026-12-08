@@ -97,6 +97,12 @@ void ec_add(const curve_t* c, ec_point* r, const ec_point* p,
 
   *r = o;
   secure_zero(&o, sizeof o);
+  secure_zero(t0, sizeof t0);
+  secure_zero(t1, sizeof t1);
+  secure_zero(t2, sizeof t2);
+  secure_zero(t3, sizeof t3);
+  secure_zero(t4, sizeof t4);
+  secure_zero(t5, sizeof t5);
 }
 
 void ec_double(const curve_t* c, ec_point* r, const ec_point* p) {

@@ -1,5 +1,7 @@
 #include "modular.h"
 
+#include "util.h"
+
 void mod_reduce(limb_t* r, const limb_t* a, size_t na, const limb_t* m,
                 size_t n) {
   limb_t t[BIGINT_MAX_LIMBS];
@@ -13,6 +15,7 @@ void mod_reduce(limb_t* r, const limb_t* a, size_t na, const limb_t* m,
     /* Subtract if the shift overflowed n limbs, or if r >= m. */
     bigint_select(r, t, r, n, top | (borrow ^ 1));
   }
+  secure_zero(t, sizeof t);
 }
 
 void mod_add(limb_t* r, const limb_t* a, const limb_t* b, const limb_t* m,
@@ -21,6 +24,7 @@ void mod_add(limb_t* r, const limb_t* a, const limb_t* b, const limb_t* m,
   limb_t carry = bigint_add(r, a, b, n);
   limb_t borrow = bigint_sub(t, r, m, n);
   bigint_select(r, t, r, n, carry | (borrow ^ 1));
+  secure_zero(t, sizeof t);
 }
 
 void mod_sub(limb_t* r, const limb_t* a, const limb_t* b, const limb_t* m,
@@ -29,6 +33,7 @@ void mod_sub(limb_t* r, const limb_t* a, const limb_t* b, const limb_t* m,
   limb_t borrow = bigint_sub(r, a, b, n); /* wrapped around if a < b */
   bigint_add(t, r, m, n);                 /* wrapped value + m is the answer */
   bigint_select(r, t, r, n, borrow);
+  secure_zero(t, sizeof t);
 }
 
 void mod_mul(limb_t* r, const limb_t* a, const limb_t* b, const limb_t* m,
@@ -36,6 +41,7 @@ void mod_mul(limb_t* r, const limb_t* a, const limb_t* b, const limb_t* m,
   limb_t t[2 * BIGINT_MAX_LIMBS];
   bigint_mul(t, a, b, n);
   mod_reduce(r, t, 2 * n, m, n);
+  secure_zero(t, sizeof t);
 }
 
 void mod_inv(limb_t* r, const limb_t* a, const limb_t* m, size_t n) {
@@ -57,4 +63,6 @@ void mod_inv(limb_t* r, const limb_t* a, const limb_t* m, size_t n) {
     bigint_select(acc, t, acc, n, bit);
   }
   bigint_copy(r, acc, n);
+  secure_zero(acc, sizeof acc);
+  secure_zero(t, sizeof t);
 }
