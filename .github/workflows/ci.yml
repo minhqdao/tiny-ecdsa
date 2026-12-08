@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / ${{ matrix.cc }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            cc: gcc
+          - os: ubuntu-latest
+            cc: clang
+          - os: macos-latest
+            cc: clang
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build library, example and tests
+        run: |
+          make CC=${{ matrix.cc }} all
+          make CC=${{ matrix.cc }} test
+      - name: Test without OS RNG
+        run: |
+          make clean
+          make CC=${{ matrix.cc }} NO_OS_RNG=1 test
+
+  strict:
+    name: Strict warnings (gcc)
+    runs-on: ubuntu-latest
+    env:
+      CFLAGS: -std=c99 -Wall -Wextra -Wpedantic -Werror -O2
+    steps:
+      - uses: actions/checkout@v7
+      - run: make CC=gcc all test
+
+  sanitizers:
+    name: Address and undefined behavior sanitizers
+    runs-on: ubuntu-latest
+    env:
+      CC: clang -fsanitize=address,undefined -fno-omit-frame-pointer
+      CFLAGS: -std=c99 -Wall -Wextra -Wpedantic -Werror -O1 -g
+    steps:
+      - uses: actions/checkout@v7
+      - run: make all test
+
+  windows:
+    name: Windows (MSYS2 UCRT64 gcc)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Disable CRLF conversion
+        shell: pwsh
+        run: git config --global core.autocrlf input
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-gcc make
+      - uses: actions/checkout@v7
+      - run: make CC=gcc all test
