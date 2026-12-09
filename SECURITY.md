@@ -20,10 +20,9 @@ or libsecp256k1.
 ## What it doesn't do
 
 - It can't promise constant time. The source avoids the usual causes, but
-  it's plain C: the compiler can emit whatever it likes, and the CPU has
-  timing behaviour of its own. `make timing` checks that deriving a public
-  key takes the same time for very different private keys. That's a sanity
-  check, not a proof, and it doesn't cover signing end to end.
+  it's plain C: the compiler and CPU decide what actually happens.
+  `make timing` is only a smoke test for public-key derivation, not proof
+  that signing is constant time.
 - Wiping is best effort. The compiler can keep secrets in registers or
   spill copies we can't reach.
 - It doesn't defend against power analysis, fault injection or other
@@ -32,6 +31,9 @@ or libsecp256k1.
   matters if your protocol treats signatures as unique identifiers. If it
   does, reject `s > n / 2` yourself before calling `tecdsa_verify`.
 - P-256 is the only curve so far.
+- Signing and key generation aren't fuzzed; only verification has a fuzzer,
+  and an input that reaches the arithmetic takes about four seconds under
+  the sanitizers.
 
 ## Building without an OS RNG
 
