@@ -1,0 +1,23 @@
+# Changelog
+
+## 0.1.0 - 2026-12-10
+
+First release.
+
+- ECDSA on P-256: key generation, public key derivation, signing and
+  verification.
+- Deterministic nonces (RFC 6979 with HMAC-SHA-256), so signing needs no
+  randomness.
+- Byte-based API in `tecdsa.h`: 64-byte `r || s` signatures and 65-byte
+  uncompressed public keys.
+- Key generation from the OS random number generator, or from entropy you
+  supply (`tecdsa_keygen_from_entropy`). `make NO_OS_RNG=1` leaves out all
+  platform-specific code.
+- Key generation, public key derivation and signing are written to avoid
+  secret-dependent branches and memory accesses, using complete projective
+  addition formulas and double-and-add-always scalar multiplication.
+- Own implementations of big integers, modular arithmetic, SHA-256, HMAC and
+  RFC 6979. No external dependencies.
+- Known-answer tests, a timing smoke test (`make timing`) and a libFuzzer
+  harness for verification (`make fuzz`). See `SECURITY.md` for limits.
+- MIT license, `README.md` and `SECURITY.md`.
