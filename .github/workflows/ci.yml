@@ -35,6 +35,12 @@ jobs:
         run: |
           make clean
           make CC=${{ matrix.cc }} NO_OS_RNG=1 test
+      - name: Install Valgrind
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+      - name: Constant-time check
+        if: runner.os == 'Linux'
+        run: make CC=${{ matrix.cc }} ctcheck
 
   strict:
     name: Strict warnings (gcc)
@@ -44,12 +50,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: make CC=gcc all test
-      - name: Install Valgrind
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y valgrind
-      - name: Constant-time check
-        if: runner.os == 'Linux'
-        run: make ctcheck
 
   sanitizers:
     name: Address and undefined behavior sanitizers
