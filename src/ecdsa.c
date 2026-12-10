@@ -34,6 +34,7 @@ int ecdsa_sign_with_k(const curve_t* c, limb_t* r, limb_t* s, const limb_t* d,
   ec_mul(c, &kg, k, &g);
   if (!ec_to_affine(c, x, y, &kg)) return ECDSA_ERR_BAD_NONCE;
   mod_reduce(r, x, n, c->order, n);
+  ct_declassify(r, n * sizeof(limb_t)); /* r is half of the public signature */
   if (bigint_is_zero(r, n)) return ECDSA_ERR_BAD_NONCE;
 
   /* s = k^-1 (e + r*d) mod order */
@@ -45,6 +46,7 @@ int ecdsa_sign_with_k(const curve_t* c, limb_t* r, limb_t* s, const limb_t* d,
   secure_zero(t, sizeof t);
   secure_zero(u, sizeof u);
   secure_zero(kinv, sizeof kinv);
+  ct_declassify(s, n * sizeof(limb_t)); /* so is s */
   return bigint_is_zero(s, n) ? ECDSA_ERR_BAD_NONCE : ECDSA_OK;
 }
 

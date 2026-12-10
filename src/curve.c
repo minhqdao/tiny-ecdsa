@@ -1,6 +1,7 @@
 #include "curve.h"
 
 #include "modular.h"
+#include "util.h"
 
 void curve_load(curve_t* c, const curve_params* cp) {
   c->bytes = cp->bytes;
@@ -31,5 +32,9 @@ int curve_is_on_curve(const curve_t* c, const limb_t* x, const limb_t* y) {
 }
 
 int curve_is_valid_scalar(const curve_t* c, const limb_t* a) {
-  return !bigint_is_zero(a, c->limbs) && bigint_cmp(a, c->order, c->limbs) < 0;
+  int nonzero = !bigint_is_zero(a, c->limbs);
+  int below = bigint_cmp(a, c->order, c->limbs) < 0;
+  int ok = nonzero & below;      /* no short-circuit: both checks always run */
+  ct_declassify(&ok, sizeof ok); /* whether a key is valid is not a secret */
+  return ok;
 }

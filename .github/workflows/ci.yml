@@ -44,6 +44,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: make CC=gcc all test
+      - name: Install Valgrind
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+      - name: Constant-time check
+        if: runner.os == 'Linux'
+        run: make ctcheck
 
   sanitizers:
     name: Address and undefined behavior sanitizers

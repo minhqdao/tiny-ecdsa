@@ -13,6 +13,7 @@ FUZZ_FLAGS   := -std=c99 -g -O1 -fsanitize=fuzzer,address,undefined \
                 -fno-sanitize-recover=all -fno-omit-frame-pointer
 # Must stay lazy: NO_OS_RNG adds -DTECDSA_NO_OS_RNG further down.
 FUZZ_CPPFLAGS = $(filter-out -MMD -MP,$(CPPFLAGS))
+CT_CPPFLAGS = $(filter-out -MMD -MP,$(CPPFLAGS)) -DTECDSA_CTCHECK
 
 SRC := src/bigint.c src/modular.c src/curve.c src/curves/p256.c src/ec.c \
        src/ecdsa.c src/sha256.c src/hmac.c src/rfc6979.c src/util.c src/tecdsa.c
@@ -30,7 +31,7 @@ OBJ   := $(SRC:.c=.o)
 TESTS := tests/test_bigint tests/test_modular tests/test_curve tests/test_ec \
          tests/test_ecdsa tests/test_hash tests/test_api
 
-.PHONY: all test clean timing fuzz fuzz-seed
+.PHONY: all test clean timing fuzz fuzz-seed ctcheck
 .SECONDARY:
 
 all: libtecdsa.a $(EXAMPLES)
@@ -46,6 +47,17 @@ bench/timing: bench/timing.o libtecdsa.a
 
 timing: bench/timing
 	./bench/timing
+
+# Constant-time check under Valgrind (Linux). Compiles the library together
+# with the check at every optimization level, so a compiler that turns our
+# masks into branches gets caught.
+ctcheck:
+	@command -v valgrind >/dev/null || { echo "valgrind not found (Linux only)"; exit 1; }
+	@for o in 0 1 2 3; do \
+	  echo "== $(CC) -O$$o"; \
+	  $(CC) $(CT_CPPFLAGS) -std=c99 -g -O$$o -o tests/ctcheck tests/ctcheck.c $(SRC) || exit 1; \
+	  valgrind -q --error-exitcode=1 ./tests/ctcheck || exit 1; \
+	done
 
 fuzz/seed: fuzz/seed.c libtecdsa.a
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $< libtecdsa.a
@@ -77,7 +89,7 @@ test: $(TESTS)
 clean:
 	rm -f src/*.[od] src/curves/*.[od] tests/*.[od] examples/*.[od] \
 	      bench/*.[od] fuzz/*.[od] $(TESTS) examples/sign_verify bench/timing \
-	      fuzz/fuzz_verify fuzz/seed libtecdsa.a
+	      fuzz/fuzz_verify fuzz/seed tests/ctcheck libtecdsa.a
 	rm -rf fuzz/*.dSYM
 
 -include $(wildcard src/*.d src/curves/*.d tests/*.d examples/*.d bench/*.d \

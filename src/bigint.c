@@ -27,7 +27,7 @@ int bigint_cmp(const limb_t* a, const limb_t* b, size_t n) {
     borrow = (limb_t)(t >> LIMB_BITS) & 1;
     diff |= (limb_t)t;
   }
-  return borrow ? -1 : (diff != 0);
+  return (int)(diff != 0) - 2 * (int)borrow;
 }
 
 limb_t bigint_add(limb_t* r, const limb_t* a, const limb_t* b, size_t n) {

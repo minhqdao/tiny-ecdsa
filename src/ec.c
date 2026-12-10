@@ -36,7 +36,10 @@ int ec_to_affine(const curve_t* c, limb_t* x, limb_t* y, const ec_point* p) {
   const limb_t* m = c->p;
   limb_t zi[MAXL];
 
-  if (ec_is_infinity(c, p)) return 0;
+  int inf = ec_is_infinity(c, p);
+  ct_declassify(&inf, sizeof inf); /* infinity only happens for a zero scalar */
+  if (inf) return 0;
+
   mod_inv(zi, p->z, m, n);
   MUL(x, p->x, zi); /* x = X / Z */
   MUL(y, p->y, zi); /* y = Y / Z */
