@@ -58,7 +58,7 @@ More details:
 
 - `tecdsa_keygen` needs entropy. By default it asks the OS; use
   `tecdsa_keygen_from_entropy` to supply your own, or `make NO_OS_RNG=1`
-  to leave out all platform code.
+  to leave out all platform code. On Windows, link `-lbcrypt` as well.
 - Signatures are 64 bytes, `r || s`. Public keys are 65 bytes, uncompressed. There's no DER encoding.
 
 ## Limits

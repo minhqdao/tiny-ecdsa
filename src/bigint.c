@@ -75,9 +75,8 @@ limb_t bigint_shl1(limb_t* r, const limb_t* a, size_t n, limb_t bit) {
 
 void bigint_select(limb_t* r, const limb_t* a, const limb_t* b, size_t n,
                    limb_t take) {
-  limb_t mask = (limb_t)0 - take; /* all ones if take == 1, else 0 */
   for (size_t i = 0; i < n; i++) {
-    r[i] = (a[i] & mask) | (b[i] & ~mask);
+    r[i] = take ? a[i] : b[i];
   }
 }
 
