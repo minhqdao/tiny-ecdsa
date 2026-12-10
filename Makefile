@@ -6,7 +6,9 @@ override CPPFLAGS += -Iinclude -Isrc -MMD -MP
 # MinGW needs bcrypt for BCryptGenRandom(); libraries go after the archive.
 UNAME_S := $(shell uname -s)
 ifneq (,$(filter Windows_NT,$(OS))$(findstring MINGW,$(UNAME_S))$(findstring MSYS,$(UNAME_S))$(findstring CYGWIN,$(UNAME_S)))
+ifndef NO_OS_RNG
 LDLIBS += -lbcrypt
+endif
 endif
 
 # Apple's clang ships no libFuzzer; Homebrew's LLVM is keg-only, so ask brew.
