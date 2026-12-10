@@ -8,8 +8,8 @@
 
 #if defined(_WIN32)
 
-#include <bcrypt.h>
 #include <windows.h>
+#include <bcrypt.h>
 
 int rng_fill(uint8_t* buf, size_t len) {
   return BCryptGenRandom(NULL, buf, (ULONG)len,

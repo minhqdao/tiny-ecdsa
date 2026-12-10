@@ -3,6 +3,12 @@ AR     ?= ar
 CFLAGS ?= -std=c99 -Wall -Wextra -Wpedantic -O2
 override CPPFLAGS += -Iinclude -Isrc -MMD -MP
 
+# MinGW needs bcrypt for BCryptGenRandom(); libraries go after the archive.
+UNAME_S := $(shell uname -s)
+ifneq (,$(filter Windows_NT,$(OS))$(findstring MINGW,$(UNAME_S))$(findstring MSYS,$(UNAME_S))$(findstring CYGWIN,$(UNAME_S)))
+LDLIBS += -lbcrypt
+endif
+
 # Apple's clang ships no libFuzzer; Homebrew's LLVM is keg-only, so ask brew.
 # brew prints a path even for an uninstalled formula, so check it exists.
 BREW_LLVM = $(shell brew --prefix llvm 2>/dev/null)
@@ -40,10 +46,10 @@ libtecdsa.a: $(OBJ)
 	$(AR) rcs $@ $^
 
 examples/sign_verify: examples/sign_verify.o libtecdsa.a
-	$(CC) $(LDFLAGS) -o $@ $< libtecdsa.a
+	$(CC) $(LDFLAGS) -o $@ $< libtecdsa.a $(LDLIBS)
 
 bench/timing: bench/timing.o libtecdsa.a
-	$(CC) $(LDFLAGS) -o $@ $< libtecdsa.a
+	$(CC) $(LDFLAGS) -o $@ $< libtecdsa.a $(LDLIBS)
 
 timing: bench/timing
 	./bench/timing
@@ -55,18 +61,18 @@ ctcheck:
 	@command -v valgrind >/dev/null || { echo "valgrind not found (Linux only)"; exit 1; }
 	@for o in 0 1 2 3; do \
 	  echo "== $(CC) -O$$o"; \
-	  $(CC) $(CT_CPPFLAGS) -std=c99 -g -O$$o -o tests/ctcheck tests/ctcheck.c $(SRC) || exit 1; \
+	  $(CC) $(CT_CPPFLAGS) -std=c99 -g -O$$o -o tests/ctcheck tests/ctcheck.c $(SRC) $(LDLIBS) || exit 1; \
 	  valgrind -q --error-exitcode=1 ./tests/ctcheck || exit 1; \
 	done
 
 fuzz/seed: fuzz/seed.c libtecdsa.a
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $< libtecdsa.a
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $< libtecdsa.a $(LDLIBS)
 
 # From source, not libtecdsa.a: coverage has to reach the library. No .d files,
 # so the headers are listed by hand.
 fuzz/fuzz_verify: fuzz/fuzz_verify.c $(SRC) \
                   $(wildcard include/*.h src/*.h src/curves/*.h)
-	$(FUZZ_CC) $(FUZZ_CPPFLAGS) $(FUZZ_FLAGS) -o $@ fuzz/fuzz_verify.c $(SRC)
+	$(FUZZ_CC) $(FUZZ_CPPFLAGS) $(FUZZ_FLAGS) -o $@ fuzz/fuzz_verify.c $(SRC) $(LDLIBS)
 
 fuzz-seed: fuzz/seed
 	@mkdir -p fuzz/corpus
@@ -78,7 +84,7 @@ fuzz: fuzz/fuzz_verify fuzz-seed
 	                   -max_len=256 -artifact_prefix=fuzz/crashes/ fuzz/corpus
 
 tests/%: tests/%.o libtecdsa.a
-	$(CC) $(LDFLAGS) -o $@ $< libtecdsa.a
+	$(CC) $(LDFLAGS) -o $@ $< libtecdsa.a $(LDLIBS)
 
 test: $(TESTS)
 	@for t in $(TESTS); do ./$$t || exit 1; done
