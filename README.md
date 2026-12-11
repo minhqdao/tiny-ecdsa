@@ -1,5 +1,7 @@
 # tiny-ecdsa
 
+[![CI](https://github.com/minhqdao/tiny-ecdsa/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/minhqdao/tiny-ecdsa/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A small C library for ECDSA P-256 with no external dependencies.
 
 It hasn't been audited. See [SECURITY.md](SECURITY.md) before relying on it.
