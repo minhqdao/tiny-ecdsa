@@ -35,6 +35,6 @@ int curve_is_valid_scalar(const curve_t* c, const limb_t* a) {
   int nonzero = !bigint_is_zero(a, c->limbs);
   int below = bigint_cmp(a, c->order, c->limbs) < 0;
   int ok = nonzero & below;      /* no short-circuit: both checks always run */
-  ct_declassify(&ok, sizeof ok); /* whether a key is valid is not a secret */
+  ct_declassify(&ok, sizeof ok);   /* scalar validity is public data */
   return ok;
 }

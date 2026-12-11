@@ -13,11 +13,14 @@ make                  # build libtecdsa.a and the example
 make test             # run the test suite
 make timing           # timing smoke test
 make fuzz             # fuzz tecdsa_verify for 60 seconds
+make ctcheck          # Valgrind constant-time check (Linux)
 ```
 
-Fuzzing needs a clang with libFuzzer; on macOS the Makefile uses Homebrew
-LLVM if installed. Set `FUZZ_SECONDS=n` to change the run length. Timing and
-fuzzing are sanity checks, not proofs; see [SECURITY.md](SECURITY.md).
+Fuzzing needs a clang with libFuzzer; GCC and Apple clang won't work. On
+macOS, install Homebrew LLVM (`brew install llvm`) or set `FUZZ_CC` to a
+clang that has libFuzzer. Set `FUZZ_SECONDS=n` to change the run length.
+Timing, fuzzing and ctcheck are sanity checks, not proofs; see
+[SECURITY.md](SECURITY.md).
 
 ## Use
 
@@ -54,21 +57,22 @@ Compile with:
 cc -std=c99 -Iinclude myprog.c libtecdsa.a -o myprog
 ```
 
+On Windows, add `-lbcrypt` after `libtecdsa.a`.
+
 A complete program is in [examples/sign_verify.c](examples/sign_verify.c).
 
 More details:
 
 - `tecdsa_keygen` needs entropy. By default it asks the OS; use
   `tecdsa_keygen_from_entropy` to supply your own, or `make NO_OS_RNG=1`
-  to leave out all platform code. On Windows, link `-lbcrypt` as well.
+  to leave out all platform code.
 - Signatures are 64 bytes, `r || s`. Public keys are 65 bytes, uncompressed. There's no DER encoding.
 
 ## Limits
 
 A key operation takes about 75 ms on my machine, because the modular
-reduction is the simple bit-by-bit kind. Other curves, DER and compressed
-keys aren't implemented yet.
+reduction is the simple bit-by-bit kind. Other curves aren't implemented yet.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+[MIT](LICENSE)

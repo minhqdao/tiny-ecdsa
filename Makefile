@@ -63,7 +63,7 @@ ctcheck:
 	@command -v valgrind >/dev/null || { echo "valgrind not found (Linux only)"; exit 1; }
 	@for o in 0 1 2 3; do \
 	  echo "== $(CC) -O$$o"; \
-	  $(CC) $(CT_CPPFLAGS) -std=c99 -g -O$$o -o tests/ctcheck tests/ctcheck.c $(SRC) $(LDLIBS) || exit 1; \
+	  $(CC) $(CT_CPPFLAGS) $(CFLAGS) -std=c99 -g -O$$o -o tests/ctcheck tests/ctcheck.c $(SRC) $(LDLIBS) || exit 1; \
 	  valgrind -q --error-exitcode=1 ./tests/ctcheck || exit 1; \
 	done
 

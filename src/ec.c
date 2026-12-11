@@ -37,7 +37,7 @@ int ec_to_affine(const curve_t* c, limb_t* x, limb_t* y, const ec_point* p) {
   limb_t zi[MAXL];
 
   int inf = ec_is_infinity(c, p);
-  ct_declassify(&inf, sizeof inf); /* infinity only happens for a zero scalar */
+  ct_declassify(&inf, sizeof inf); /* infinity is a public outcome */
   if (inf) return 0;
 
   mod_inv(zi, p->z, m, n);

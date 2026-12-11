@@ -20,4 +20,5 @@ First release.
   RFC 6979. No external dependencies.
 - Known-answer tests, a timing smoke test (`make timing`) and a libFuzzer
   harness for verification (`make fuzz`). See `SECURITY.md` for limits.
+- A Valgrind-based constant-time check (`make ctcheck`) on Linux.
 - MIT license, `README.md` and `SECURITY.md`.
