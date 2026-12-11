@@ -13,17 +13,20 @@ concurrency:
 
 jobs:
   test:
-    name: ${{ matrix.os }} / ${{ matrix.cc }}
+    name: test / ${{ matrix.platform }} / ${{ matrix.cc }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
+            platform: ubuntu
             cc: gcc
           - os: ubuntu-latest
+            platform: ubuntu
             cc: clang
           - os: macos-latest
+            platform: macos
             cc: clang
     steps:
       - uses: actions/checkout@v7
@@ -43,7 +46,7 @@ jobs:
         run: make CC=${{ matrix.cc }} ctcheck
 
   strict:
-    name: Strict warnings (gcc)
+    name: strict / ubuntu / gcc
     runs-on: ubuntu-latest
     env:
       CFLAGS: -std=c99 -Wall -Wextra -Wpedantic -Werror -O2
@@ -52,7 +55,7 @@ jobs:
       - run: make CC=gcc all test
 
   sanitizers:
-    name: Address and undefined behavior sanitizers
+    name: sanitizers / ubuntu / clang
     runs-on: ubuntu-latest
     env:
       CC: clang
@@ -65,7 +68,7 @@ jobs:
       - run: make all test
 
   windows:
-    name: Windows (MSYS2 UCRT64 gcc)
+    name: test / windows / gcc
     runs-on: windows-latest
     defaults:
       run:
