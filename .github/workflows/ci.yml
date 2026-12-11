@@ -34,6 +34,8 @@ jobs:
         run: |
           make CC=${{ matrix.cc }} all
           make CC=${{ matrix.cc }} test
+      - name: Wycheproof vectors
+        run: make CC=${{ matrix.cc }} wycheproof
       - name: Test without OS RNG
         run: |
           make clean
@@ -83,3 +85,5 @@ jobs:
           install: mingw-w64-ucrt-x86_64-gcc make
       - uses: actions/checkout@v7
       - run: make CC=gcc all test
+      - name: Wycheproof vectors
+        run: make CC=gcc wycheproof

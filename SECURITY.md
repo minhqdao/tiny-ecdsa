@@ -14,7 +14,7 @@ or libsecp256k1.
 - Nonces are deterministic (RFC 6979), so a bad RNG can't leak your key
   through a signature. Key generation still needs real entropy.
 - Verification rejects out-of-range signatures and public keys that aren't
-  on the curve.
+  on the curve. Project Wycheproof vectors cover the signature checks.
 - Secret buffers are wiped on a best-effort basis.
 
 ## What it doesn't do

@@ -39,7 +39,7 @@ OBJ   := $(SRC:.c=.o)
 TESTS := tests/test_bigint tests/test_modular tests/test_curve tests/test_ec \
          tests/test_ecdsa tests/test_hash tests/test_api
 
-.PHONY: all test clean timing fuzz fuzz-seed ctcheck
+.PHONY: all test clean timing fuzz fuzz-seed ctcheck wycheproof
 .SECONDARY:
 
 all: libtecdsa.a $(EXAMPLES)
@@ -91,13 +91,17 @@ tests/%: tests/%.o libtecdsa.a
 test: $(TESTS)
 	@for t in $(TESTS); do ./$$t || exit 1; done
 
+wycheproof: tests/test_wycheproof
+	./tests/test_wycheproof
+
 %.o: %.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
 
 clean:
 	rm -f src/*.[od] src/curves/*.[od] tests/*.[od] examples/*.[od] \
 	      bench/*.[od] fuzz/*.[od] $(TESTS) examples/sign_verify bench/timing \
-	      fuzz/fuzz_verify fuzz/seed tests/ctcheck libtecdsa.a
+	      fuzz/fuzz_verify fuzz/seed tests/ctcheck tests/test_wycheproof \
+	      libtecdsa.a
 	rm -rf fuzz/*.dSYM
 
 -include $(wildcard src/*.d src/curves/*.d tests/*.d examples/*.d bench/*.d \

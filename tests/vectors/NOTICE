@@ -1,0 +1,7 @@
+Project Wycheproof test vectors
+https://github.com/C2SP/wycheproof
+
+ecdsa_secp256r1_sha256_p1363.txt is derived from
+ecdsa_secp256r1_sha256_p1363_test.json in that project, converted to a
+plain-text format by convert_wycheproof.py. The original vectors are
+Apache-2.0 licensed; see LICENSE in this directory.

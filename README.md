@@ -11,6 +11,7 @@ It hasn't been audited. See [SECURITY.md](SECURITY.md) before relying on it.
 ```sh
 make                  # build libtecdsa.a and the example
 make test             # run the test suite
+make wycheproof       # run Wycheproof verification vectors
 make timing           # timing smoke test
 make fuzz             # fuzz tecdsa_verify for 60 seconds
 make ctcheck          # Valgrind constant-time check (Linux)
@@ -76,3 +77,6 @@ reduction is the simple bit-by-bit kind. Other curves aren't implemented yet.
 ## License
 
 [MIT](LICENSE)
+
+The Wycheproof vectors in [tests/vectors/](tests/vectors/) are Apache-2.0; see
+[LICENSE](tests/vectors/LICENSE) and [NOTICE](tests/vectors/NOTICE).

@@ -16,3 +16,4 @@ fuzz/fuzz_verify
 fuzz/seed
 fuzz/corpus/
 tests/ctcheck
+tests/test_wycheproof
