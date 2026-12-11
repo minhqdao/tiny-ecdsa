@@ -99,5 +99,6 @@ jobs:
           python-version: '3.13'
       - name: Interop test
         run: |
-          python -m pip install -r tests/requirements.txt
-          make PYTHON=python CC=gcc interop
+          PY="$(cygpath -u "$pythonLocation")/python.exe"
+          "$PY" -m pip install -r tests/requirements.txt
+          make PYTHON="$PY" CC=gcc interop
