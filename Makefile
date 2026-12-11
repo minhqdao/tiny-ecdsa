@@ -64,7 +64,7 @@ ctcheck:
 	@for o in 0 1 2 3; do \
 	  echo "== $(CC) -O$$o"; \
 	  $(CC) $(CT_CPPFLAGS) $(CFLAGS) -std=c99 -g -O$$o -o tests/ctcheck tests/ctcheck.c $(SRC) $(LDLIBS) || exit 1; \
-	  valgrind -q --error-exitcode=1 ./tests/ctcheck || exit 1; \
+	  valgrind -q --error-exitcode=1 ./tests/ctcheck && echo "  clean" || exit 1; \
 	done
 
 fuzz/seed: fuzz/seed.c libtecdsa.a

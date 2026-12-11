@@ -5,7 +5,7 @@
  * which is what constant-time code must not do. Values that are public by
  * design are marked as defined again inside the library (ct_declassify).
  */
-#include <stdio.h>
+#include <stddef.h>
 #ifdef TECDSA_CTCHECK
 #include <valgrind/memcheck.h>
 #else
@@ -36,6 +36,5 @@ int main(void) {
   if (tecdsa_sign(&tecdsa_p256, sig, priv, digest, sizeof digest) != TECDSA_OK)
     return 1;
 
-  puts("ctcheck: no secret-dependent branches or addresses found");
   return 0;
 }

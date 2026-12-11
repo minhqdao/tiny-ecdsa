@@ -20,11 +20,11 @@ or libsecp256k1.
 ## What it doesn't do
 
 - It can't promise constant time. It's plain C; the compiler has the last
-  word. CI marks secret inputs uninitialized and runs key generation and
-  signing under Valgrind with gcc and clang at -O0 to -O3, failing on any
-  secret-dependent branch or address. `make timing` is a rough local smoke
-  test. Neither is a proof, nor does it cover other compilers, platforms or
-  CPUs.
+  word. CI on Linux marks secret inputs uninitialized and runs key
+  generation and signing under Valgrind with gcc and clang at -O0 to -O3,
+  failing on any secret-dependent branch or address. `make timing` is a
+  rough local smoke test. Neither is a proof, nor does it cover other
+  compilers, platforms or CPUs.
 - Wiping is best effort. The compiler can keep secrets in registers or
   spill copies we can't reach.
 - It doesn't defend against power analysis, fault injection or other
