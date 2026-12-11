@@ -36,6 +36,13 @@ jobs:
           make CC=${{ matrix.cc }} test
       - name: Wycheproof vectors
         run: make CC=${{ matrix.cc }} wycheproof
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Interop test
+        run: |
+          python -m pip install -r tests/requirements.txt
+          make PYTHON=python CC=${{ matrix.cc }} interop
       - name: Test without OS RNG
         run: |
           make clean
@@ -87,3 +94,10 @@ jobs:
       - run: make CC=gcc all test
       - name: Wycheproof vectors
         run: make CC=gcc wycheproof
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Interop test
+        run: |
+          python -m pip install -r tests/requirements.txt
+          make PYTHON=python CC=gcc interop

@@ -1,5 +1,6 @@
 CC     ?= cc
 AR     ?= ar
+PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 CFLAGS ?= -std=c99 -Wall -Wextra -Wpedantic -O2
 override CPPFLAGS += -Iinclude -Isrc -MMD -MP
 
@@ -39,7 +40,7 @@ OBJ   := $(SRC:.c=.o)
 TESTS := tests/test_bigint tests/test_modular tests/test_curve tests/test_ec \
          tests/test_ecdsa tests/test_hash tests/test_api
 
-.PHONY: all test clean timing fuzz fuzz-seed ctcheck wycheproof
+.PHONY: all test clean timing fuzz fuzz-seed ctcheck wycheproof interop
 .SECONDARY:
 
 all: libtecdsa.a $(EXAMPLES)
@@ -94,6 +95,9 @@ test: $(TESTS)
 wycheproof: tests/test_wycheproof
 	./tests/test_wycheproof
 
+interop: tests/interop
+	$(PYTHON) tests/interop.py ./tests/interop
+
 %.o: %.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
 
@@ -101,7 +105,7 @@ clean:
 	rm -f src/*.[od] src/curves/*.[od] tests/*.[od] examples/*.[od] \
 	      bench/*.[od] fuzz/*.[od] $(TESTS) examples/sign_verify bench/timing \
 	      fuzz/fuzz_verify fuzz/seed tests/ctcheck tests/test_wycheproof \
-	      libtecdsa.a
+	      tests/interop libtecdsa.a
 	rm -rf fuzz/*.dSYM
 
 -include $(wildcard src/*.d src/curves/*.d tests/*.d examples/*.d bench/*.d \

@@ -18,9 +18,10 @@ First release.
   addition formulas and double-and-add-always scalar multiplication.
 - Own implementations of big integers, modular arithmetic, SHA-256, HMAC and
   RFC 6979. No external dependencies.
-- Known-answer tests, Project Wycheproof vectors (`make wycheproof`), a
-  timing smoke test (`make timing`) and a libFuzzer harness for verification
-  (`make fuzz`). See `SECURITY.md` for limits.
+- Known-answer tests, Project Wycheproof vectors (`make wycheproof`), an
+  OpenSSL interop check (`make interop`), a timing smoke test (`make timing`)
+  and a libFuzzer harness for verification (`make fuzz`). See `SECURITY.md`
+  for limits.
 - A Valgrind-based constant-time check (`make ctcheck`) on Linux.
 - MIT license, `README.md` and `SECURITY.md`. Wycheproof vectors are
   Apache-2.0; see `tests/vectors/`.

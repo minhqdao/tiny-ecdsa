@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Converts a Wycheproof ECDSA P1363 test file (JSON) to the plain text format
 read by tests/test_wycheproof.c, so the C test needs no JSON parser.
 

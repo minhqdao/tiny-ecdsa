@@ -12,6 +12,7 @@ It hasn't been audited. See [SECURITY.md](SECURITY.md) before relying on it.
 make                  # build libtecdsa.a and the example
 make test             # run the test suite
 make wycheproof       # run Wycheproof verification vectors
+make interop          # check against OpenSSL (needs Python)
 make timing           # timing smoke test
 make fuzz             # fuzz tecdsa_verify for 60 seconds
 make ctcheck          # Valgrind constant-time check (Linux)
@@ -20,7 +21,16 @@ make ctcheck          # Valgrind constant-time check (Linux)
 Fuzzing needs a clang with libFuzzer; GCC and Apple clang won't work. On
 macOS, install Homebrew LLVM (`brew install llvm`) or set `FUZZ_CC` to a
 clang that has libFuzzer. Set `FUZZ_SECONDS=n` to change the run length.
-Timing, fuzzing and ctcheck are sanity checks, not proofs; see
+
+For `make interop`, create a local environment first:
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r tests/requirements.txt
+```
+
+`make timing` and `make fuzz` are smoke tests; `make wycheproof` and
+`make interop` check against independent implementations. See
 [SECURITY.md](SECURITY.md).
 
 ## Use
@@ -76,7 +86,7 @@ reduction is the simple bit-by-bit kind. Other curves aren't implemented yet.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE).
 
 The Wycheproof vectors in [tests/vectors/](tests/vectors/) are Apache-2.0; see
 [LICENSE](tests/vectors/LICENSE) and [NOTICE](tests/vectors/NOTICE).

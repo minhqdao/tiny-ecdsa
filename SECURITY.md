@@ -15,6 +15,8 @@ or libsecp256k1.
   through a signature. Key generation still needs real entropy.
 - Verification rejects out-of-range signatures and public keys that aren't
   on the curve. Project Wycheproof vectors cover the signature checks.
+- CI also runs an OpenSSL interop check over public-key derivation, signing
+  and verification.
 - Secret buffers are wiped on a best-effort basis.
 
 ## What it doesn't do
