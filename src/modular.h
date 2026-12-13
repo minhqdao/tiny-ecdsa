@@ -36,7 +36,7 @@ void mod_sub(limb_t* r, const limb_t* a, const limb_t* b, const limb_t* m,
 void mod_mul(limb_t* r, const limb_t* a, const limb_t* b, const modulus_t* mod);
 
 /* r = a^-1 mod m, computed as a^(m-2). Requires m prime and > 2.
- * For a == 0 it returns 0. */
+ * For a == 0 it returns 0. r may alias a. */
 void mod_inv(limb_t* r, const limb_t* a, const modulus_t* mod);
 
 #endif

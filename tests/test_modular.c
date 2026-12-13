@@ -83,6 +83,14 @@ static void test_inv_small(void) {
   mod_inv(inv, a, &mod);
   CHECK(equals_small(inv, 65)); /* 3 * 65 = 195 = 2*97 + 1 */
 
+  set_small(a, 3);
+  mod_inv(a, a, &mod); /* r may alias a */
+  CHECK(equals_small(a, 65));
+
+  set_small(a, 0);
+  mod_inv(inv, a, &mod);
+  CHECK(bigint_is_zero(inv, N)); /* documented convention: 0^-1 = 0 */
+
   /* a * a^-1 = 1 for a sample of values, including m-1 */
   for (limb_t v = 1; v <= 16; v++) {
     set_small(a, v);
@@ -134,6 +142,7 @@ static void random_below(limb_t* r, const limb_t* m, size_t n) {
 static void check_mul_against_reference(const limb_t* m, size_t n, int rounds) {
   modulus_t mod;
   limb_t a[BIGINT_MAX_LIMBS], b[BIGINT_MAX_LIMBS], r[BIGINT_MAX_LIMBS];
+  limb_t t[BIGINT_MAX_LIMBS];
   limb_t ref[BIGINT_MAX_LIMBS], wide[2 * BIGINT_MAX_LIMBS];
   limb_t edge[4][BIGINT_MAX_LIMBS];
   limb_t one[BIGINT_MAX_LIMBS];
@@ -164,8 +173,19 @@ static void check_mul_against_reference(const limb_t* m, size_t n, int rounds) {
     mod_mul(r, a, b, &mod);
     CHECK(bigint_cmp(r, ref, n) == 0);
 
-    mod_mul(a, a, b, &mod); /* r may alias an input */
-    CHECK(bigint_cmp(a, ref, n) == 0);
+    bigint_copy(t, a, n); /* r may alias either input */
+    mod_mul(t, t, b, &mod);
+    CHECK(bigint_cmp(t, ref, n) == 0);
+
+    bigint_copy(t, b, n);
+    mod_mul(t, a, t, &mod);
+    CHECK(bigint_cmp(t, ref, n) == 0);
+
+    bigint_copy(t, a, n); /* r == a == b: squaring */
+    mod_mul(t, t, t, &mod);
+    bigint_mul(wide, a, a, n);
+    mod_reduce(r, wide, 2 * n, m, n);
+    CHECK(bigint_cmp(t, r, n) == 0);
   }
 }
 

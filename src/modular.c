@@ -43,11 +43,12 @@ void modulus_init(modulus_t* mod, const limb_t* m, size_t n) {
   for (int i = 0; i < 5; i++) inv *= 2 - m[0] * inv;
 
   mod->n = n;
+  bigint_zero(mod->m, BIGINT_MAX_LIMBS);
   bigint_copy(mod->m, m, n);
   mod->m0inv = (limb_t)0 - inv;
 
   /* R^2 mod m: start from 1 and double it 2 * n * LIMB_BITS times. */
-  bigint_zero(mod->r2, n);
+  bigint_zero(mod->r2, BIGINT_MAX_LIMBS);
   mod->r2[0] = 1;
   for (size_t i = 0; i < 2 * n * LIMB_BITS; i++)
     mod_add(mod->r2, mod->r2, mod->r2, m, n);
