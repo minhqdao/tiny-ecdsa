@@ -14,7 +14,7 @@
 extern "C" {
 #endif
 
-#define TECDSA_VERSION "0.1.0"
+#define TECDSA_VERSION "0.1.1"
 
 enum {
   TECDSA_OK = 0,
