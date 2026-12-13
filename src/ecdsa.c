@@ -39,10 +39,10 @@ int ecdsa_sign_with_k(const curve_t* c, limb_t* r, limb_t* s, const limb_t* d,
 
   /* s = k^-1 (e + r*d) mod order */
   mod_reduce(t, e, n, c->order, n);
-  mod_mul(u, r, d, c->order, n);
+  mod_mul(u, r, d, &c->fn);
   mod_add(t, t, u, c->order, n);
-  mod_inv(kinv, k, c->order, n);
-  mod_mul(s, kinv, t, c->order, n);
+  mod_inv(kinv, k, &c->fn);
+  mod_mul(s, kinv, t, &c->fn);
   secure_zero(t, sizeof t);
   secure_zero(u, sizeof u);
   secure_zero(kinv, sizeof kinv);
@@ -62,10 +62,10 @@ int ecdsa_verify(const curve_t* c, const limb_t* qx, const limb_t* qy,
    * cofactor > 1 would also need a subgroup check here. */
   if (!curve_is_on_curve(c, qx, qy)) return ECDSA_ERR_INVALID_ARG;
 
-  mod_inv(w, s, c->order, n);
+  mod_inv(w, s, &c->fn);
   mod_reduce(et, e, n, c->order, n);
-  mod_mul(u1, et, w, c->order, n); /* u1 = e / s */
-  mod_mul(u2, r, w, c->order, n);  /* u2 = r / s */
+  mod_mul(u1, et, w, &c->fn);      /* u1 = e / s */
+  mod_mul(u2, r, w, &c->fn);       /* u2 = r / s */
 
   ec_from_affine(c, &g, c->gx, c->gy);
   ec_from_affine(c, &q, qx, qy);

@@ -5,7 +5,7 @@
 
 #define MAXL BIGINT_MAX_LIMBS
 
-#define MUL(r, a, b) mod_mul(r, a, b, m, n)
+#define MUL(r, a, b) mod_mul(r, a, b, &c->fp)
 #define ADD(r, a, b) mod_add(r, a, b, m, n)
 #define SUB(r, a, b) mod_sub(r, a, b, m, n)
 
@@ -32,15 +32,13 @@ void ec_from_affine(const curve_t* c, ec_point* r, const limb_t* x,
 }
 
 int ec_to_affine(const curve_t* c, limb_t* x, limb_t* y, const ec_point* p) {
-  size_t n = c->limbs;
-  const limb_t* m = c->p;
   limb_t zi[MAXL];
 
   int inf = ec_is_infinity(c, p);
   ct_declassify(&inf, sizeof inf); /* infinity is a public outcome */
   if (inf) return 0;
 
-  mod_inv(zi, p->z, m, n);
+  mod_inv(zi, p->z, &c->fp);
   MUL(x, p->x, zi); /* x = X / Z */
   MUL(y, p->y, zi); /* y = Y / Z */
   secure_zero(zi, sizeof zi);

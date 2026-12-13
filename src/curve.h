@@ -2,6 +2,7 @@
 #define TECDSA_CURVE_H
 
 #include "bigint.h"
+#include "modular.h"
 
 /* Curve y^2 = x^3 + ax + b over GF(p), base point G of prime order `order`.
  * Raw constants: big-endian, exactly `bytes` bytes each. */
@@ -23,6 +24,8 @@ typedef struct {
   limb_t gx[BIGINT_MAX_LIMBS];
   limb_t gy[BIGINT_MAX_LIMBS];
   limb_t order[BIGINT_MAX_LIMBS];
+  modulus_t fp; /* arithmetic mod p */
+  modulus_t fn; /* arithmetic mod the group order */
 } curve_t;
 
 extern const curve_params tecdsa_p256;

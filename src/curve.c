@@ -15,6 +15,8 @@ void curve_load(curve_t* c, const curve_params* cp) {
   limb_t b2[BIGINT_MAX_LIMBS];
   mod_add(b2, c->b, c->b, c->p, c->limbs);
   mod_add(c->b3, b2, c->b, c->p, c->limbs);
+  modulus_init(&c->fp, c->p, c->limbs);
+  modulus_init(&c->fn, c->order, c->limbs);
 }
 
 int curve_is_on_curve(const curve_t* c, const limb_t* x, const limb_t* y) {
@@ -23,10 +25,10 @@ int curve_is_on_curve(const curve_t* c, const limb_t* x, const limb_t* y) {
 
   if (bigint_cmp(x, c->p, n) >= 0 || bigint_cmp(y, c->p, n) >= 0) return 0;
 
-  mod_mul(lhs, y, y, c->p, n);      /* y^2 */
-  mod_mul(rhs, x, x, c->p, n);      /* x^2 */
+  mod_mul(lhs, y, y, &c->fp);       /* y^2 */
+  mod_mul(rhs, x, x, &c->fp);       /* x^2 */
   mod_add(rhs, rhs, c->a, c->p, n); /* x^2 + a */
-  mod_mul(rhs, rhs, x, c->p, n);    /* x^3 + ax */
+  mod_mul(rhs, rhs, x, &c->fp);     /* x^3 + ax */
   mod_add(rhs, rhs, c->b, c->p, n); /* x^3 + ax + b */
   return bigint_cmp(lhs, rhs, n) == 0;
 }
@@ -35,6 +37,6 @@ int curve_is_valid_scalar(const curve_t* c, const limb_t* a) {
   int nonzero = !bigint_is_zero(a, c->limbs);
   int below = bigint_cmp(a, c->order, c->limbs) < 0;
   int ok = nonzero & below;      /* no short-circuit: both checks always run */
-  ct_declassify(&ok, sizeof ok);   /* scalar validity is public data */
+  ct_declassify(&ok, sizeof ok); /* scalar validity is public data */
   return ok;
 }

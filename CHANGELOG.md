@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Montgomery multiplication replaces bit-by-bit modular multiplication in
+  field and scalar arithmetic. A key operation now takes about 4.6 ms instead
+  of about 75 ms on the author's machine; no public API changes.
+
 ## 0.1.0 - 2026-12-10
 
 First release.

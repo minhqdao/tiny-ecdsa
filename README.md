@@ -81,8 +81,10 @@ More details:
 
 ## Limits
 
-A key operation takes about 75 ms on my machine, because the modular
-reduction is the simple bit-by-bit kind. Other curves aren't implemented yet.
+A key operation takes about 4.6 ms on my machine. It's plain C with
+Montgomery multiplication and no curve-specific tricks, so it's slower than
+libraries with hand-tuned P-256 code. Other curves, DER and compressed keys
+aren't implemented yet.
 
 ## License
 
