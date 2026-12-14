@@ -10,7 +10,7 @@ or libsecp256k1.
 - Key generation, public key derivation and signing avoid branches and
   memory accesses that depend on secrets. The exceptions are retries on
   events that almost never happen, like the RFC 6979 nonce rejection
-  (about 2^-32 per signature for P-256).
+  (about 2^-32 per signature for P-256, 2^-128 for secp256k1).
 - Nonces are deterministic (RFC 6979), so a bad RNG can't leak your key
   through a signature. Key generation still needs real entropy.
 - Verification rejects out-of-range signatures and public keys that aren't
@@ -31,13 +31,11 @@ or libsecp256k1.
   spill copies we can't reach.
 - It doesn't defend against power analysis, fault injection or other
   physical attacks.
-- It doesn't enforce low-s, so both (r, s) and (r, n - s) verify. This
-  matters if your protocol treats signatures as unique identifiers. If it
-  does, reject `s > n / 2` yourself before calling `tecdsa_verify`.
-- P-256 is the only curve so far.
+- It doesn't normalize signatures to low-s: both `(r, s)` and `(r, n - s)`
+  verify, and signing returns the `s` that RFC 6979 produces.
 - Signing and key generation aren't fuzzed; only verification has a fuzzer,
-  and an input that reaches the arithmetic takes about four seconds under
-  the sanitizers.
+  and an input that reaches the arithmetic takes about four seconds per curve
+  under the sanitizers.
 
 ## Building without an OS RNG
 

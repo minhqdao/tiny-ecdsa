@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add secp256k1 support (`tecdsa_secp256k1`). The Wycheproof, interop,
+  fuzzing and constant-time checks cover both curves.
+
 ## 0.1.1 - 2026-12-14
 
 - Montgomery multiplication replaces bit-by-bit modular multiplication in

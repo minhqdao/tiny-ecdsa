@@ -1,9 +1,12 @@
 /* Helper for tests/interop.py (see `make interop`).
  *
- *   interop sign <in> <out>   in:  "entropy digest" per line, hex
- *                             out: "priv pub digest sig" per line, hex
- *   interop verify <in>       in:  "valid|invalid pub digest sig" per line, hex
- *                             exits with status 1 if tecdsa_verify disagrees
+ *   interop <curve> sign <in> <out>   in:  "entropy digest" per line, hex
+ *                                     out: "priv pub digest sig" per line, hex
+ *   interop <curve> verify <in>       in:  "valid|invalid pub digest sig" per
+ * line, hex exits with status 1 if tecdsa_verify disagrees
+ *
+ * <curve> is p256 or secp256k1. Both have 32-byte keys, 65-byte public keys and
+ * 64-byte signatures, which is what the buffers below assume.
  */
 #include <stdio.h>
 #include <string.h>
@@ -48,7 +51,8 @@ static int split(char* line, char** tok, int max) {
   return n;
 }
 
-static int run_sign(const char* in_path, const char* out_path) {
+static int run_sign(const tecdsa_curve* curve, const char* in_path,
+                    const char* out_path) {
   FILE* in = fopen(in_path, "r");
   FILE* out = fopen(out_path, "w");
   char line[LINE_SIZE];
@@ -76,9 +80,9 @@ static int run_sign(const char* in_path, const char* out_path) {
         unhex(tok[1], digest, sizeof digest) != 0) {
       fprintf(stderr, "%s:%d: bad line\n", in_path, lineno);
       rc = 1;
-    } else if (tecdsa_keygen_from_entropy(&tecdsa_p256, entropy, priv, pub) !=
+    } else if (tecdsa_keygen_from_entropy(curve, entropy, priv, pub) !=
                    TECDSA_OK ||
-               tecdsa_sign(&tecdsa_p256, sig, priv, digest, sizeof digest) !=
+               tecdsa_sign(curve, sig, priv, digest, sizeof digest) !=
                    TECDSA_OK) {
       fprintf(stderr, "%s:%d: library call failed\n", in_path, lineno);
       rc = 1;
@@ -98,7 +102,7 @@ static int run_sign(const char* in_path, const char* out_path) {
   return rc;
 }
 
-static int run_verify(const char* in_path) {
+static int run_verify(const tecdsa_curve* curve, const char* in_path) {
   FILE* in = fopen(in_path, "r");
   char line[LINE_SIZE];
   int lineno = 0, checked = 0, wrong = 0;
@@ -127,7 +131,7 @@ static int run_verify(const char* in_path) {
       return 1;
     }
     expect_valid = strcmp(tok[0], "valid") == 0;
-    rc = tecdsa_verify(&tecdsa_p256, sig, pub, digest, sizeof digest);
+    rc = tecdsa_verify(curve, sig, pub, digest, sizeof digest);
     checked++;
     if ((rc == TECDSA_OK) != expect_valid) {
       printf("FAIL line %d: expected %s, tecdsa_verify returned %d\n", lineno,
@@ -140,11 +144,30 @@ static int run_verify(const char* in_path) {
   return wrong != 0;
 }
 
+static const tecdsa_curve* find_curve(const char* name) {
+  if (strcmp(name, "p256") == 0) return &tecdsa_p256;
+  if (strcmp(name, "secp256k1") == 0) return &tecdsa_secp256k1;
+  return NULL;
+}
+
 int main(int argc, char** argv) {
-  if (argc == 4 && strcmp(argv[1], "sign") == 0)
-    return run_sign(argv[2], argv[3]);
-  if (argc == 3 && strcmp(argv[1], "verify") == 0) return run_verify(argv[2]);
-  fprintf(stderr, "usage: %s sign <in> <out> | %s verify <in>\n", argv[0],
+  const tecdsa_curve* curve = argc > 1 ? find_curve(argv[1]) : NULL;
+
+  if (curve != NULL &&
+      (tecdsa_privkey_size(curve) != TECDSA_P256_PRIVATE_KEY_BYTES ||
+       tecdsa_pubkey_size(curve) != TECDSA_P256_PUBLIC_KEY_BYTES ||
+       tecdsa_sig_size(curve) != TECDSA_P256_SIGNATURE_BYTES ||
+       tecdsa_entropy_size(curve) != TECDSA_P256_ENTROPY_BYTES)) {
+    fprintf(stderr, "%s: this helper only handles 256-bit curves\n", argv[0]);
+    return 2;
+  }
+  if (curve != NULL && argc == 5 && strcmp(argv[2], "sign") == 0) {
+    return run_sign(curve, argv[3], argv[4]);
+  }
+  if (curve != NULL && argc == 4 && strcmp(argv[2], "verify") == 0) {
+    return run_verify(curve, argv[3]);
+  }
+  fprintf(stderr, "usage: %s <p256|secp256k1> sign <in> <out> | verify <in>\n",
           argv[0]);
   return 2;
 }

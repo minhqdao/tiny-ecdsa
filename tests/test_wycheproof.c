@@ -1,8 +1,10 @@
-/* Runs the Project Wycheproof ECDSA vectors (P-256, SHA-256, IEEE P1363
- * signatures) against tecdsa_verify.
+/* Runs the Project Wycheproof ECDSA vectors (SHA-256, IEEE P1363 signatures)
+ * against tecdsa_verify.
  *
- * The vectors are in tests/vectors/ecdsa_secp256r1_sha256_p1363.txt, converted
- * from the original JSON by tests/vectors/convert_wycheproof.py.
+ *   test_wycheproof <p256|secp256k1> <vectors-file>
+ *
+ * The vector files in tests/vectors/ are converted from the original JSON by
+ * tests/vectors/convert_wycheproof.py.
  *
  *   valid   -> tecdsa_verify must return TECDSA_OK
  *   invalid -> tecdsa_verify must not return TECDSA_OK
@@ -20,7 +22,6 @@
 #include "test.h"
 
 #define LINE_SIZE 4096
-#define DEFAULT_PATH "tests/vectors/ecdsa_secp256r1_sha256_p1363.txt"
 
 static int hex_digit(int c) {
   if (c >= '0' && c <= '9') return c - '0';
@@ -58,14 +59,25 @@ static void fail(const char* tc_id, const char* what, const char* comment) {
   failures++;
 }
 
+static const tecdsa_curve* find_curve(const char* name) {
+  if (strcmp(name, "p256") == 0) return &tecdsa_p256;
+  if (strcmp(name, "secp256k1") == 0) return &tecdsa_secp256k1;
+  return NULL;
+}
+
 int main(int argc, char** argv) {
-  const char* path = argc > 1 ? argv[1] : DEFAULT_PATH;
-  FILE* f = fopen(path, "r");
+  const tecdsa_curve* curve;
+  FILE* f;
   char line[LINE_SIZE];
   int valid = 0, invalid = 0, skipped = 0, expected = 0;
 
+  if (argc != 3 || (curve = find_curve(argv[1])) == NULL) {
+    fprintf(stderr, "usage: %s <p256|secp256k1> <vectors-file>\n", argv[0]);
+    return 2;
+  }
+  f = fopen(argv[2], "r");
   if (f == NULL) {
-    perror(path);
+    perror(argv[2]);
     return 1;
   }
 
@@ -107,11 +119,12 @@ int main(int argc, char** argv) {
     sig_len = decode_hex(tok[4], &sig);
     is_valid = strcmp(tok[1], "valid") == 0;
 
-    if (pub_len != TECDSA_P256_PUBLIC_KEY_BYTES || msg_len < 0 || sig_len < 0) {
+    if (pub_len != (long)tecdsa_pubkey_size(curve) || msg_len < 0 ||
+        sig_len < 0) {
       fail(id, "bad hex or key length in the vector file", comment);
     } else if (!is_valid && strcmp(tok[1], "invalid") != 0) {
       fail(id, "unhandled result type", comment);
-    } else if (sig_len != TECDSA_P256_SIGNATURE_BYTES) {
+    } else if (sig_len != (long)tecdsa_sig_size(curve)) {
       if (is_valid) {
         fail(id, "valid vector with a signature we cannot express", comment);
       } else {
@@ -120,7 +133,7 @@ int main(int argc, char** argv) {
     } else {
       int rc;
       tecdsa_sha256(msg, (size_t)msg_len, digest);
-      rc = tecdsa_verify(&tecdsa_p256, sig, pub, digest, sizeof digest);
+      rc = tecdsa_verify(curve, sig, pub, digest, sizeof digest);
       if (is_valid) {
         valid++;
         if (rc != TECDSA_OK) fail(id, "valid signature rejected", comment);
@@ -136,17 +149,17 @@ int main(int argc, char** argv) {
   fclose(f);
 
   if (expected == 0) {
-    fail("?", "no test count in the vector file", path);
+    fail("?", "no test count in the vector file", argv[2]);
   } else if (valid + invalid + skipped != expected) {
-    fail("?", "vector file truncated or has unparsed lines", path);
+    fail("?", "vector file truncated or has unparsed lines", argv[2]);
   }
   if (failures) {
     printf("%d check(s) failed\n", failures);
     return 1;
   }
   printf(
-      "wycheproof: %d valid and %d invalid vectors checked, %d skipped "
+      "wycheproof (%s): %d valid and %d invalid vectors checked, %d skipped "
       "(signature not 64 bytes)\n",
-      valid, invalid, skipped);
+      argv[1], valid, invalid, skipped);
   return 0;
 }

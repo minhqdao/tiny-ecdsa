@@ -10,6 +10,9 @@
  * network. The interesting paths are the key decoder (prefix byte, range
  * check, curve equation) and the range checks on r and s.
  *
+ * Every input is checked against both curves. They share the code but not the
+ * constants, so the same bytes exercise different modular arithmetic.
+ *
  * Build and run with `make fuzz`.
  */
 
@@ -19,9 +22,16 @@
 
 #include "tecdsa.h"
 
+/* Both curves use 65-byte keys and 64-byte signatures. */
 #define PUB_OFF 0
 #define SIG_OFF TECDSA_P256_PUBLIC_KEY_BYTES
 #define HASH_OFF (SIG_OFF + TECDSA_P256_SIGNATURE_BYTES)
+
+static void check(const tecdsa_curve* curve, const uint8_t* buf,
+                  size_t digest_len) {
+  tecdsa_verify(curve, buf + SIG_OFF, buf + PUB_OFF, buf + HASH_OFF,
+                digest_len);
+}
 
 int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
   /* One byte past the fields so the zero-length digest pointer below is a real
@@ -35,12 +45,12 @@ int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
   if (size <= HASH_OFF) {
     memset(padded, 0, sizeof padded);
     if (size) memcpy(padded, data, size);
-    tecdsa_verify(&tecdsa_p256, padded + SIG_OFF, padded + PUB_OFF,
-                  padded + HASH_OFF, 0);
+    check(&tecdsa_p256, padded, 0);
+    check(&tecdsa_secp256k1, padded, 0);
     return 0;
   }
 
-  tecdsa_verify(&tecdsa_p256, data + SIG_OFF, data + PUB_OFF, data + HASH_OFF,
-                size - HASH_OFF);
+  check(&tecdsa_p256, data, size - HASH_OFF);
+  check(&tecdsa_secp256k1, data, size - HASH_OFF);
   return 0;
 }

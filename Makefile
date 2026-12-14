@@ -24,8 +24,9 @@ FUZZ_FLAGS   := -std=c99 -g -O1 -fsanitize=fuzzer,address,undefined \
 FUZZ_CPPFLAGS = $(filter-out -MMD -MP,$(CPPFLAGS))
 CT_CPPFLAGS = $(filter-out -MMD -MP,$(CPPFLAGS)) -DTECDSA_CTCHECK
 
-SRC := src/bigint.c src/modular.c src/curve.c src/curves/p256.c src/ec.c \
-       src/ecdsa.c src/sha256.c src/hmac.c src/rfc6979.c src/util.c src/tecdsa.c
+SRC := src/bigint.c src/modular.c src/curve.c src/curves/p256.c \
+       src/curves/secp256k1.c src/ec.c src/ecdsa.c src/sha256.c src/hmac.c \
+       src/rfc6979.c src/util.c src/tecdsa.c
 
 # `make NO_OS_RNG=1` leaves out all platform-specific code (run `make clean` first).
 ifdef NO_OS_RNG
@@ -38,7 +39,7 @@ endif
 
 OBJ   := $(SRC:.c=.o)
 TESTS := tests/test_bigint tests/test_modular tests/test_curve tests/test_ec \
-         tests/test_ecdsa tests/test_hash tests/test_api
+         tests/test_ecdsa tests/test_hash tests/test_api tests/test_secp256k1
 
 .PHONY: all test clean timing fuzz fuzz-seed ctcheck wycheproof interop
 .SECONDARY:
@@ -93,10 +94,12 @@ test: $(TESTS)
 	@for t in $(TESTS); do ./$$t || exit 1; done
 
 wycheproof: tests/test_wycheproof
-	./tests/test_wycheproof
+	./tests/test_wycheproof p256 tests/vectors/ecdsa_secp256r1_sha256_p1363.txt
+	./tests/test_wycheproof secp256k1 tests/vectors/ecdsa_secp256k1_sha256_p1363.txt
 
 interop: tests/interop
-	$(PYTHON) tests/interop.py ./tests/interop
+	$(PYTHON) tests/interop.py ./tests/interop p256
+	$(PYTHON) tests/interop.py ./tests/interop secp256k1
 
 %.o: %.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<

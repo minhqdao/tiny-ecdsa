@@ -24,20 +24,27 @@ enum {
   TECDSA_ERR_RNG = -3            /* the operating system's RNG failed */
 };
 
-/* A curve. Pass &tecdsa_p256; the type is opaque. */
+/* A curve. Pass &tecdsa_p256 or &tecdsa_secp256k1; the type is opaque. */
 typedef struct tecdsa_curve tecdsa_curve;
 extern const tecdsa_curve tecdsa_p256;
+extern const tecdsa_curve tecdsa_secp256k1;
 
 /* Sizes in bytes for P-256. */
-#define TECDSA_P256_PRIVATE_KEY_BYTES \
-  32 /* big-endian scalar                   */
-#define TECDSA_P256_PUBLIC_KEY_BYTES \
-  65                                   /* SEC1 uncompressed: 0x04 || X || Y   */
+#define TECDSA_P256_PRIVATE_KEY_BYTES 32 /* big-endian scalar */
+/* SEC1 uncompressed: 0x04 || X || Y */
+#define TECDSA_P256_PUBLIC_KEY_BYTES 65
 #define TECDSA_P256_SIGNATURE_BYTES 64 /* r || s, big-endian, fixed width */
 #define TECDSA_P256_ENTROPY_BYTES 40   /* input of tecdsa_keygen_from_entropy */
+
+/* The same sizes for secp256k1. */
+#define TECDSA_SECP256K1_PRIVATE_KEY_BYTES 32
+#define TECDSA_SECP256K1_PUBLIC_KEY_BYTES 65
+#define TECDSA_SECP256K1_SIGNATURE_BYTES 64
+#define TECDSA_SECP256K1_ENTROPY_BYTES 40
+
 #define TECDSA_SHA256_DIGEST_BYTES 32
 
-/* The same sizes for any curve. */
+/* The sizes above, for whichever curve is passed. */
 size_t tecdsa_privkey_size(const tecdsa_curve* c);
 size_t tecdsa_pubkey_size(const tecdsa_curve* c);
 size_t tecdsa_sig_size(const tecdsa_curve* c);

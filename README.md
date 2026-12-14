@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/minhqdao/tiny-ecdsa/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/minhqdao/tiny-ecdsa/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A small C library for ECDSA P-256 with no external dependencies.
+A small C library for ECDSA P-256 and secp256k1 with no external dependencies.
 
 It hasn't been audited. See [SECURITY.md](SECURITY.md) before relying on it.
 
@@ -62,6 +62,9 @@ if (tecdsa_verify(&tecdsa_p256, sig, pub, digest, sizeof digest) == TECDSA_OK) {
 }
 ```
 
+For secp256k1, pass `&tecdsa_secp256k1` to the same calls and use the
+`TECDSA_SECP256K1_*` size macros.
+
 Compile with:
 
 ```sh
@@ -77,14 +80,17 @@ More details:
 - `tecdsa_keygen` needs entropy. By default it asks the OS; use
   `tecdsa_keygen_from_entropy` to supply your own, or `make NO_OS_RNG=1`
   to leave out all platform code.
-- Signatures are 64 bytes, `r || s`. Public keys are 65 bytes, uncompressed. There's no DER encoding.
+- Signatures are 64 bytes, `r || s`. Public keys are 65 bytes, uncompressed.
 
 ## Limits
 
-A key operation takes about 4.6 ms on my machine. It's plain C with
-Montgomery multiplication and no curve-specific tricks, so it's slower than
-libraries with hand-tuned P-256 code. Other curves, DER and compressed keys
-aren't implemented yet.
+- A key operation takes about 4.6 ms on my machine. It's plain C with
+  Montgomery multiplication and no curve-specific tricks, so it's slower than
+  libraries with hand-tuned code.
+- DER and compressed keys aren't implemented yet.
+- Signatures aren't normalized to low-s: both `(r, s)` and `(r, n - s)`
+  verify, and signing returns the `s` produced by RFC 6979. Bitcoin and
+  Ethereum expect the low-s form for secp256k1.
 
 ## License
 

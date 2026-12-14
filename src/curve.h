@@ -29,6 +29,7 @@ typedef struct {
 } curve_t;
 
 extern const curve_params tecdsa_p256;
+extern const curve_params tecdsa_secp256k1;
 
 void curve_load(curve_t* c, const curve_params* params);
 
