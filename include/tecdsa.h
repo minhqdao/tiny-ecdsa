@@ -68,7 +68,9 @@ int tecdsa_pubkey_from_priv(const tecdsa_curve* c, uint8_t* pub,
                             const uint8_t* priv);
 
 /* Signs a message digest. The nonce is derived deterministically (RFC 6979),
- * so no randomness is needed. */
+ * so no randomness is needed. secp256k1 signatures are normalized to the
+ * low-s form (s <= n/2), as Bitcoin (BIP-62) and Ethereum (EIP-2) require;
+ * P-256 returns the s that RFC 6979 produces. */
 int tecdsa_sign(const tecdsa_curve* c, uint8_t* sig, const uint8_t* priv,
                 const uint8_t* hash, size_t hash_len);
 

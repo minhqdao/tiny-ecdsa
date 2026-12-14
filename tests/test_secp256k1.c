@@ -1,13 +1,14 @@
 /* secp256k1 checks that don't need a vector file: curve arithmetic against
  * values computed with OpenSSL, and known-answer signatures. The signing
  * vectors are three published RFC 6979 secp256k1 vectors; they list the low-s
- * form of each signature, while tiny-ecdsa returns the s that RFC 6979 produces
- * (which is the high one for all three), so the constants here carry that s. */
+ * form of each signature, and tiny-ecdsa normalizes secp256k1 signing to
+ * low-s (BIP-62/EIP-2), so the constants below are exactly what it returns. */
 #include <stdio.h>
 #include <string.h>
 
 #include "curve.h"
 #include "ec.h"
+#include "ecdsa.h"
 #include "tecdsa.h"
 #include "test.h"
 
@@ -135,7 +136,7 @@ static void test_signatures(void) {
       PUB_G,
       "a0dc65ffca799873cbea0ac274015b9526505daaaed385155425f7337704883e",
       "934b1ea10a4b3c1757e2b0c017d0b6143ce3c9a7e6a4a49860d7a6ab210ee3d8"
-      "dbbd3162d46e9f9bef7feb87c16dc13b4f6568a87f4e83f728e2443ba586675c");
+      "2442ce9d2b916064108014783e923ec36b49743e2ffa1c4496f01a512aafd9e5");
 
   /* d = 1, message "All those moments will be lost in time, like tears in
    * rain. Time to die..." */
@@ -144,7 +145,7 @@ static void test_signatures(void) {
       PUB_G,
       "7d1833f54854ac51659521afcd0ec6dca2ce2351429614bfa28a756b1b3c637f",
       "8600dbd41e348fe5c9465ab92d23e3db8b98b873beecd930736488696438cb6b"
-      "ab8019bbd8b6924cc4099fe625340ffb1eaac34bf4477daa39d0835429094520");
+      "547fe64427496db33bf66019dacbf0039c04199abb0122918601db38a72cfc21");
 
   /* The second key, message "Alan Turing" */
   check_signature(
@@ -153,7 +154,49 @@ static void test_signatures(void) {
       "e9bfdf1b13fa0cb1de4521e5386cde3a1cd26c5ab584989d07bbed58a5419f62",
       "4ba38d48a60f1b29e9eb726eaff08b2e83d8d81e031666fee50e85900d7dc1ef",
       "7063ae83e7f62bbb171798131b4a0564b956930092b33b07b395615d9ec7e15c"
-      "a72033e1ff5ca1ea8d0c99001cb45f0272d3be7525d3049c0d9e98dc7582b857");
+      "58dfcc1e00a35e1572f366ffe34ba0fc47db1e7189759b9fb233c5b05ab388ea");
+}
+
+static void test_low_s(void) {
+  limb_t d[M], k[M], e[M], r[M], s[M], half[M], ns[M], s2[M], qx[M], qy[M];
+  uint8_t priv[32], pub[65], sig[64], malleated[64], digest[32] = {9};
+  ec_point g, q;
+
+  bigint_zero(d, c.limbs);
+  d[0] = 12345;
+  bigint_zero(k, c.limbs);
+  k[0] = 67890;
+  bigint_zero(e, c.limbs);
+  e[0] = 424242;
+  bigint_shr(half, c.order, c.limbs, 1); /* low-s means s <= n/2 (n odd) */
+
+  /* Internal API: s comes out low-s. */
+  ec_from_affine(&c, &g, c.gx, c.gy);
+  ec_mul(&c, &q, d, &g);
+  ec_to_affine(&c, qx, qy, &q);
+  CHECK(ecdsa_sign_with_k(&c, r, s, d, k, e) == ECDSA_OK);
+  CHECK(bigint_cmp(s, half, c.limbs) <= 0);
+  CHECK(ecdsa_verify(&c, qx, qy, r, s, e) == ECDSA_OK);
+
+  /* The malleated high-s form (r, n - s) still verifies: low-s is a
+   * signing policy, plain ECDSA verification accepts both. */
+  mod_sub(ns, c.order, s, c.order, c.limbs);
+  CHECK(bigint_cmp(ns, half, c.limbs) > 0); /* it really is the high one */
+  CHECK(ecdsa_verify(&c, qx, qy, r, ns, e) == ECDSA_OK);
+
+  /* Public API: same property end to end. */
+  bigint_to_bytes(priv, sizeof priv, d, c.limbs);
+  CHECK(tecdsa_pubkey_from_priv(CURVE, pub, priv) == TECDSA_OK);
+  CHECK(tecdsa_sign(CURVE, sig, priv, digest, sizeof digest) == TECDSA_OK);
+  bigint_from_bytes(s2, c.limbs, sig + 32, 32);
+  CHECK(bigint_cmp(s2, half, c.limbs) <= 0);
+  CHECK(tecdsa_verify(CURVE, sig, pub, digest, sizeof digest) == TECDSA_OK);
+
+  memcpy(malleated, sig, 32);
+  mod_sub(ns, c.order, s2, c.order, c.limbs);
+  bigint_to_bytes(malleated + 32, 32, ns, c.limbs);
+  CHECK(tecdsa_verify(CURVE, malleated, pub, digest, sizeof digest) ==
+        TECDSA_OK);
 }
 
 static void test_keygen(void) {
@@ -183,6 +226,7 @@ int main(void) {
   test_curve_points();
   test_arithmetic();
   test_signatures();
+  test_low_s();
   test_keygen();
   if (failures) {
     printf("%d check(s) failed\n", failures);

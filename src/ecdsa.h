@@ -17,7 +17,8 @@ void ecdsa_hash_to_int(const curve_t* c, limb_t* e, const uint8_t* hash,
                        size_t hash_len);
 
 /* Signs digest e with private key d using nonce k (both in [1, order-1]).
- * r and s are outputs and must not alias the inputs. */
+ * r and s are outputs and must not alias the inputs. If the curve sets
+ * low_s, s is normalized to the low-s form (s <= order/2). */
 int ecdsa_sign_with_k(const curve_t* c, limb_t* r, limb_t* s, const limb_t* d,
                       const limb_t* k, const limb_t* e);
 

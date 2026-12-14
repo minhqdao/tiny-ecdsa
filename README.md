@@ -81,6 +81,9 @@ More details:
   `tecdsa_keygen_from_entropy` to supply your own, or `make NO_OS_RNG=1`
   to leave out all platform code.
 - Signatures are 64 bytes, `r || s`. Public keys are 65 bytes, uncompressed.
+- secp256k1 signing produces low-s signatures (`s <= n/2`), which Bitcoin
+  (BIP-62) and Ethereum (EIP-2) require. Verification accepts both `(r, s)`
+  and `(r, n - s)` on every curve.
 
 ## Limits
 
@@ -88,9 +91,6 @@ More details:
   Montgomery multiplication and no curve-specific tricks, so it's slower than
   libraries with hand-tuned code.
 - DER and compressed keys aren't implemented yet.
-- Signatures aren't normalized to low-s: both `(r, s)` and `(r, n - s)`
-  verify, and signing returns the `s` produced by RFC 6979. Bitcoin and
-  Ethereum expect the low-s form for secp256k1.
 
 ## License
 

@@ -12,7 +12,8 @@ choose, signs digests we choose, and we check what it wrote:
   - the public key matches the one OpenSSL derives
   - OpenSSL accepts the signature
   - the signature equals an independent RFC 6979 computation (nonce in Python,
-    k*G by OpenSSL, the remaining arithmetic with Python integers)
+    k*G by OpenSSL, the remaining arithmetic with Python integers), with s
+    normalized to low-s for secp256k1, which is what tiny-ecdsa emits
 
 Direction 2, Python -> tiny-ecdsa. We sign with OpenSSL, plus some malleated
 and tampered variants. OpenSSL's verdict on each line is the expected result,
@@ -59,6 +60,7 @@ CURVES = {
 }
 CURVE: ec.EllipticCurve  # set by select_curve
 N: int  # set by select_curve
+LOW_S: bool  # set by select_curve: tiny-ecdsa normalizes secp256k1 to low-s
 
 EDGE_DIGESTS = [
     bytes(32),
@@ -70,8 +72,9 @@ EDGE_DIGESTS = [
 
 
 def select_curve(name):
-    global CURVE, N
+    global CURVE, N, LOW_S
     CURVE, N = CURVES[name]
+    LOW_S = name == "secp256k1"
 
 
 def edge_entropy():
@@ -145,6 +148,8 @@ def reference_signature(d, digest):
     r = private_key(k).public_key().public_numbers().x % N
     s = pow(k, -1, N) * (e + r * d) % N
     require(r != 0 and s != 0, "reference signature has a zero component")
+    if LOW_S and s > N // 2:  # tiny-ecdsa signs secp256k1 in low-s form
+        s = N - s
     return r.to_bytes(32, "big") + s.to_bytes(32, "big")
 
 

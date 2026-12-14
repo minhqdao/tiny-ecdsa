@@ -47,7 +47,21 @@ int ecdsa_sign_with_k(const curve_t* c, limb_t* r, limb_t* s, const limb_t* d,
   secure_zero(u, sizeof u);
   secure_zero(kinv, sizeof kinv);
   ct_declassify(s, n * sizeof(limb_t)); /* so is s */
-  return bigint_is_zero(s, n) ? ECDSA_ERR_BAD_NONCE : ECDSA_OK;
+  if (bigint_is_zero(s, n)) return ECDSA_ERR_BAD_NONCE;
+
+  /* Low-s normalization (BIP-62 / EIP-2) on curves that ask for it: if
+   * s > n/2, replace s by n - s. The branch below depends only on the
+   * public curve flag; the select itself is branchless, and s was already
+   * declassified above. n - s stays in [1, n/2] because s was in [1, n-1]. */
+  if (c->low_s) {
+    limb_t half[MAXL], ns[MAXL];
+    bigint_shr(half, c->order, n, 1);      /* floor(n/2); n is odd here */
+    mod_sub(ns, c->order, s, c->order, n); /* n - s */
+    bigint_select(s, ns, s, n, (limb_t)(bigint_cmp(s, half, n) > 0));
+    secure_zero(half, sizeof half);
+    secure_zero(ns, sizeof ns);
+  }
+  return ECDSA_OK;
 }
 
 int ecdsa_verify(const curve_t* c, const limb_t* qx, const limb_t* qy,

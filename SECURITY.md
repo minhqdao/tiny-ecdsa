@@ -31,8 +31,8 @@ or libsecp256k1.
   spill copies we can't reach.
 - It doesn't defend against power analysis, fault injection or other
   physical attacks.
-- It doesn't normalize signatures to low-s: both `(r, s)` and `(r, n - s)`
-  verify, and signing returns the `s` that RFC 6979 produces.
+- It doesn't reject malleated signatures: verification accepts both `(r, s)`
+  and `(r, n - s)` on every curve.
 - Signing and key generation aren't fuzzed; only verification has a fuzzer,
   and an input that reaches the arithmetic takes about 90 ms per curve
   under the sanitizers on my machine.

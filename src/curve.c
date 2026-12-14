@@ -15,6 +15,7 @@ int curve_load(curve_t* c, const curve_params* cp) {
 
   c->bytes = cp->bytes;
   c->limbs = NLIMBS(cp->bytes);
+  c->low_s = cp->low_s;
   bigint_from_bytes(c->p, c->limbs, cp->p, cp->bytes);
   bigint_from_bytes(c->a, c->limbs, cp->a, cp->bytes);
   bigint_from_bytes(c->b, c->limbs, cp->b, cp->bytes);

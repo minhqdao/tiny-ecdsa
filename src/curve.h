@@ -10,6 +10,9 @@ typedef struct tecdsa_curve {
   const char* name;
   size_t bytes;
   const uint8_t *p, *a, *b, *gx, *gy, *n;
+  int low_s; /* 1: signing normalizes s to the low-s form (s <= n/2),
+             * as Bitcoin (BIP-62) and Ethereum (EIP-2) require for
+             * secp256k1. Verification accepts both forms either way. */
 } curve_params;
 
 /* Working form: constants converted to limbs. */
@@ -26,6 +29,7 @@ typedef struct {
   limb_t order[BIGINT_MAX_LIMBS];
   modulus_t fp; /* arithmetic mod p */
   modulus_t fn; /* arithmetic mod the group order */
+  int low_s;    /* copied from curve_params; public curve configuration */
 } curve_t;
 
 extern const curve_params tecdsa_p256;
