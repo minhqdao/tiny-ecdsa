@@ -34,8 +34,8 @@ or libsecp256k1.
 - It doesn't normalize signatures to low-s: both `(r, s)` and `(r, n - s)`
   verify, and signing returns the `s` that RFC 6979 produces.
 - Signing and key generation aren't fuzzed; only verification has a fuzzer,
-  and an input that reaches the arithmetic takes about four seconds per curve
-  under the sanitizers.
+  and an input that reaches the arithmetic takes about 90 ms per curve
+  under the sanitizers on my machine.
 
 ## Building without an OS RNG
 

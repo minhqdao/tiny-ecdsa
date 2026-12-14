@@ -80,12 +80,13 @@ fuzz/fuzz_verify: fuzz/fuzz_verify.c $(SRC) \
 
 fuzz-seed: fuzz/seed
 	@mkdir -p fuzz/corpus
-	./fuzz/seed fuzz/corpus/valid
+	./fuzz/seed p256 fuzz/corpus/valid-p256
+	./fuzz/seed secp256k1 fuzz/corpus/valid-secp256k1
 
 fuzz: fuzz/fuzz_verify fuzz-seed
 	@mkdir -p fuzz/crashes
 	./fuzz/fuzz_verify -max_total_time=$(FUZZ_SECONDS) -timeout=60 \
-	                   -max_len=256 -artifact_prefix=fuzz/crashes/ fuzz/corpus
+	                   -max_len=161 -artifact_prefix=fuzz/crashes/ fuzz/corpus
 
 tests/%: tests/%.o libtecdsa.a
 	$(CC) $(LDFLAGS) -o $@ $< libtecdsa.a $(LDLIBS)

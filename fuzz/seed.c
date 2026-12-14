@@ -1,10 +1,13 @@
-/* Writes one valid (public key, signature, digest) tuple so the fuzzer has a
- * starting point that reaches the full verification path.
+/* Writes one valid (public key, signature, digest) tuple per curve so the
+ * fuzzer has a starting point that reaches the full verification path.
  *
  * Without it, random bytes essentially never decode to a point on the curve,
  * so every run stops at the first check and the fuzzer learns nothing about
- * the arithmetic behind it. The key comes from fixed entropy, so the seed is
- * reproducible.
+ * the arithmetic behind it. A seed for one curve does not help the other: its
+ * public key is not on the second curve either. The key comes from fixed
+ * entropy, so the seeds are reproducible.
+ *
+ *   seed <p256|secp256k1> <output-file>
  */
 
 #include <stdio.h>
@@ -12,7 +15,16 @@
 
 #include "tecdsa.h"
 
+static const tecdsa_curve* find_curve(const char* name) {
+  if (strcmp(name, "p256") == 0) return &tecdsa_p256;
+  if (strcmp(name, "secp256k1") == 0) return &tecdsa_secp256k1;
+  return NULL;
+}
+
 int main(int argc, char** argv) {
+  const tecdsa_curve* curve = argc > 1 ? find_curve(argv[1]) : NULL;
+  /* Both curves use 32-byte keys, 65-byte public keys and 64-byte signatures.
+   */
   uint8_t entropy[TECDSA_P256_ENTROPY_BYTES];
   uint8_t priv[TECDSA_P256_PRIVATE_KEY_BYTES];
   uint8_t pub[TECDSA_P256_PUBLIC_KEY_BYTES];
@@ -25,21 +37,20 @@ int main(int argc, char** argv) {
   size_t n = 0;
   size_t i;
 
-  if (argc != 2) {
-    fprintf(stderr, "usage: %s <output-file>\n", argv[0]);
+  if (curve == NULL || argc != 3) {
+    fprintf(stderr, "usage: %s <p256|secp256k1> <output-file>\n", argv[0]);
     return 2;
   }
 
   for (i = 0; i < sizeof entropy; i++) entropy[i] = (uint8_t)(i + 1);
-  if (tecdsa_keygen_from_entropy(&tecdsa_p256, entropy, priv, pub) != TECDSA_OK)
+  if (tecdsa_keygen_from_entropy(curve, entropy, priv, pub) != TECDSA_OK)
     return 1;
 
   tecdsa_sha256((const uint8_t*)msg, strlen(msg), hash);
-  if (tecdsa_sign(&tecdsa_p256, sig, priv, hash, sizeof hash) != TECDSA_OK)
-    return 1;
+  if (tecdsa_sign(curve, sig, priv, hash, sizeof hash) != TECDSA_OK) return 1;
 
   /* Never write a seed the library cannot verify. */
-  if (tecdsa_verify(&tecdsa_p256, sig, pub, hash, sizeof hash) != TECDSA_OK) {
+  if (tecdsa_verify(curve, sig, pub, hash, sizeof hash) != TECDSA_OK) {
     fprintf(stderr, "seed does not verify\n");
     return 1;
   }
@@ -51,9 +62,9 @@ int main(int argc, char** argv) {
   memcpy(out + n, hash, sizeof hash);
   n += sizeof hash;
 
-  f = fopen(argv[1], "wb");
+  f = fopen(argv[2], "wb");
   if (!f) {
-    perror(argv[1]);
+    perror(argv[2]);
     return 1;
   }
   if (fwrite(out, 1, n, f) != n) {
@@ -61,6 +72,6 @@ int main(int argc, char** argv) {
     return 1;
   }
   fclose(f);
-  printf("wrote %zu-byte seed to %s\n", n, argv[1]);
+  printf("wrote %zu-byte seed to %s\n", n, argv[2]);
   return 0;
 }
