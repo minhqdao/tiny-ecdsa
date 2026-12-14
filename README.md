@@ -14,6 +14,7 @@ make test             # run the test suite
 make wycheproof       # run Wycheproof verification vectors
 make interop          # check against OpenSSL (needs Python)
 make timing           # timing smoke test
+make dudect           # statistical timing check (sign and keygen)
 make fuzz             # fuzz verification, signing and keygen (60s each)
 make ctcheck          # Valgrind constant-time check (Linux)
 ```
@@ -21,6 +22,9 @@ make ctcheck          # Valgrind constant-time check (Linux)
 Fuzzing needs a clang with libFuzzer; GCC and Apple clang won't work. On
 macOS, install Homebrew LLVM (`brew install llvm`) or set `FUZZ_CC` to a
 clang that has libFuzzer. Set `FUZZ_SECONDS=n` to change the run length.
+
+Set `DUDECT_N=n` (1000-1000000) to change the number of samples per class used
+by `make dudect` (default 2000).
 
 For `make interop`, create a local environment first:
 

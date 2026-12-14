@@ -17,6 +17,7 @@ endif
 BREW_LLVM = $(shell brew --prefix llvm 2>/dev/null)
 FUZZ_CC  ?= $(if $(wildcard $(BREW_LLVM)/bin/clang),$(BREW_LLVM)/bin/clang,clang)
 FUZZ_SECONDS ?= 60
+DUDECT_N     ?= 2000
 # Without this, UBSan findings print and the run still exits 0.
 FUZZ_FLAGS   := -std=c99 -g -O1 -fsanitize=fuzzer,address,undefined \
                 -fno-sanitize-recover=all -fno-omit-frame-pointer
@@ -41,7 +42,8 @@ OBJ   := $(SRC:.c=.o)
 TESTS := tests/test_bigint tests/test_modular tests/test_curve tests/test_ec \
          tests/test_ecdsa tests/test_hash tests/test_api tests/test_secp256k1
 
-.PHONY: all test clean timing fuzz fuzz-verify fuzz-sign fuzz-seed ctcheck wycheproof interop
+.PHONY: all test clean timing ctcheck wycheproof interop dudect \
+        fuzz fuzz-verify fuzz-sign fuzz-seed
 .SECONDARY:
 
 all: libtecdsa.a $(EXAMPLES)
@@ -57,6 +59,13 @@ bench/timing: bench/timing.o libtecdsa.a
 
 timing: bench/timing
 	./bench/timing
+
+bench/dudect: bench/dudect.o libtecdsa.a
+	$(CC) $(LDFLAGS) -o $@ $< libtecdsa.a $(LDLIBS) -lm
+
+dudect: bench/dudect
+	./bench/dudect sign $(DUDECT_N)
+	./bench/dudect keygen $(DUDECT_N)
 
 # Constant-time check under Valgrind (Linux). Compiles the library together
 # with the check at every optimization level, so a compiler that turns our
@@ -118,9 +127,8 @@ interop: tests/interop
 clean:
 	rm -f src/*.[od] src/curves/*.[od] tests/*.[od] examples/*.[od] \
 	      bench/*.[od] fuzz/*.[od] $(TESTS) examples/sign_verify bench/timing \
-	      fuzz/fuzz_verify fuzz/fuzz_sign fuzz/seed tests/ctcheck \
-	      tests/test_wycheproof \
-	      tests/interop libtecdsa.a
+	      bench/dudect fuzz/fuzz_verify fuzz/fuzz_sign fuzz/seed tests/ctcheck \
+	      tests/test_wycheproof tests/interop libtecdsa.a
 	rm -rf fuzz/*.dSYM
 
 -include $(wildcard src/*.d src/curves/*.d tests/*.d examples/*.d bench/*.d \

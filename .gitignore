@@ -20,6 +20,7 @@ fuzz/fuzz_sign
 fuzz/seed
 fuzz/corpus/
 bench/timing
+bench/dudect
 examples/sign_verify
 
 .venv/

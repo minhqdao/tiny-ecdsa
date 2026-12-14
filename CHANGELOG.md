@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add a dudect-style statistical timing check (`make dudect`).
 - Fuzz key generation and signing in addition to verification; the signing
   harness checks roundtrips and secp256k1 low-s output.
 
