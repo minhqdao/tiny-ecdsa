@@ -1,12 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-14
 
 - Add secp256k1 support (`tecdsa_secp256k1`). The Wycheproof, interop,
   fuzzing and constant-time checks cover both curves.
-- secp256k1 signing normalizes `s` to the low-s form (`s <= n/2`) Bitcoin
-  (BIP-62) and Ethereum (EIP-2) require. Verification still accepts both
-  `(r, s)` and `(r, n - s)`; P-256 signing is unchanged.
+- secp256k1 signing normalizes `s` to the low-s form (`s <= n/2`) that
+  Bitcoin (BIP-62) and Ethereum (EIP-2) require. Verification still accepts
+  both `(r, s)` and `(r, n - s)`; P-256 signing is unchanged.
 - Reject curve parameters that do not fit the fixed-size buffers, and check
   them in `tecdsa_keygen` before it draws entropy.
 
