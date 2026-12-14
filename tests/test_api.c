@@ -147,6 +147,16 @@ static void test_invalid_input(void) {
 }
 
 #ifndef TECDSA_NO_OS_RNG
+/* The OS-RNG entry point sizes its entropy buffer from params->bytes, so it
+ * has to reject bad parameters before it draws any. */
+static void test_keygen_bad_curve(void) {
+  curve_params bad = tecdsa_p256;
+  uint8_t priv[32], pub[65];
+
+  bad.bytes = BIGINT_MAX_LIMBS * LIMB_BYTES + 1;
+  CHECK(tecdsa_keygen(&bad, priv, pub) == TECDSA_ERR_INVALID_ARG);
+}
+
 static void test_os_keygen(void) {
   uint8_t p1[32], q1[65], p2[32], q2[65], sig[64], digest[32];
 
@@ -168,6 +178,7 @@ int main(void) {
   test_sign_verify_vector();
   test_invalid_input();
 #ifndef TECDSA_NO_OS_RNG
+  test_keygen_bad_curve();
   test_os_keygen();
 #endif
   if (failures) {

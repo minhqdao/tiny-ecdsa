@@ -4,6 +4,8 @@
 
 - Add secp256k1 support (`tecdsa_secp256k1`). The Wycheproof, interop,
   fuzzing and constant-time checks cover both curves.
+- Reject curve parameters that do not fit the fixed-size buffers, and check
+  them in `tecdsa_keygen` before it draws entropy.
 
 ## 0.1.1 - 2026-12-14
 

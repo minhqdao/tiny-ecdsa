@@ -68,7 +68,7 @@ int tecdsa_keygen_from_entropy(const tecdsa_curve* params,
   int ok;
 
   if (!params || !entropy || !priv || !pub) return TECDSA_ERR_INVALID_ARG;
-  curve_load(&c, params);
+  if (!curve_load(&c, params)) return TECDSA_ERR_INVALID_ARG;
   elen = c.bytes + ENTROPY_EXTRA;
   ewords = NLIMBS(elen);
 
@@ -96,6 +96,8 @@ int tecdsa_keygen(const tecdsa_curve* params, uint8_t* priv, uint8_t* pub) {
   int rc;
 
   if (!params || !priv || !pub) return TECDSA_ERR_INVALID_ARG;
+  /* Before rng_fill: entropy is sized for the largest curve we accept. */
+  if (!curve_params_valid(params)) return TECDSA_ERR_INVALID_ARG;
   if (rng_fill(entropy, params->bytes + ENTROPY_EXTRA) != 0)
     return TECDSA_ERR_RNG;
 
@@ -112,7 +114,7 @@ int tecdsa_pubkey_from_priv(const tecdsa_curve* params, uint8_t* pub,
   int ok;
 
   if (!params || !pub || !priv) return TECDSA_ERR_INVALID_ARG;
-  curve_load(&c, params);
+  if (!curve_load(&c, params)) return TECDSA_ERR_INVALID_ARG;
 
   ok = load_private(&c, d, priv) && derive_pubkey(&c, x, y, d);
   if (ok) encode_pubkey(&c, pub, x, y);
@@ -129,7 +131,7 @@ int tecdsa_sign(const tecdsa_curve* params, uint8_t* sig, const uint8_t* priv,
   int rc;
 
   if (!params || !sig || !priv || !hash) return TECDSA_ERR_INVALID_ARG;
-  curve_load(&c, params);
+  if (!curve_load(&c, params)) return TECDSA_ERR_INVALID_ARG;
 
   bigint_from_bytes(d, c.limbs, priv, c.bytes);
   rc = ecdsa_sign(&c, r, s, d, hash, hash_len); /* rejects invalid d */
@@ -147,7 +149,7 @@ int tecdsa_verify(const tecdsa_curve* params, const uint8_t* sig,
   limb_t r[MAXL], s[MAXL], qx[MAXL], qy[MAXL], e[MAXL];
 
   if (!params || !sig || !pub || !hash) return TECDSA_ERR_INVALID_ARG;
-  curve_load(&c, params);
+  if (!curve_load(&c, params)) return TECDSA_ERR_INVALID_ARG;
 
   if (!decode_pubkey(&c, qx, qy, pub)) return TECDSA_ERR_INVALID_ARG;
   bigint_from_bytes(r, c.limbs, sig, c.bytes);

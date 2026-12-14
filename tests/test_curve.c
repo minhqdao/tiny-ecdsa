@@ -1,5 +1,42 @@
+#include <string.h>
+
 #include "curve.h"
 #include "test.h"
+
+static void test_bad_params(void) {
+  curve_t c, before;
+  curve_params bad;
+  uint8_t big[BIGINT_MAX_LIMBS * LIMB_BYTES];
+
+  CHECK(!curve_load(&c, NULL));
+  CHECK(!curve_load(NULL, &tecdsa_p256));
+
+  bad = tecdsa_p256;
+  bad.bytes = 0;
+  CHECK(!curve_load(&c, &bad));
+
+  bad = tecdsa_p256;
+  bad.bytes = SIZE_MAX; /* NLIMBS() would wrap */
+  CHECK(!curve_load(&c, &bad));
+
+  memset(big, 0xFF, sizeof big);
+  bad = tecdsa_p256;
+  bad.bytes = sizeof big + 1; /* one byte past the largest curve we can hold */
+  bad.p = big;
+  memset(&c, 0xA5, sizeof c);
+  memcpy(&before, &c, sizeof c);
+  CHECK(!curve_load(&c, &bad));
+  CHECK(memcmp(&c, &before, sizeof c) == 0); /* c is left untouched */
+
+  bad = tecdsa_p256;
+  bad.bytes = sizeof big; /* exactly the limit, so it loads */
+  bad.p = bad.a = bad.b = bad.gx = bad.gy = bad.n = big;
+  CHECK(curve_load(&c, &bad));
+
+  bad = tecdsa_p256;
+  bad.n = NULL;
+  CHECK(!curve_load(&c, &bad));
+}
 
 static void test_p256_points(void) {
   curve_t c;
@@ -26,6 +63,7 @@ static void test_p256_points(void) {
 }
 
 int main(void) {
+  test_bad_params();
   test_p256_points();
   if (failures) {
     printf("%d check(s) failed\n", failures);

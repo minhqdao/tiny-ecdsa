@@ -3,7 +3,16 @@
 #include "modular.h"
 #include "util.h"
 
-void curve_load(curve_t* c, const curve_params* cp) {
+int curve_params_valid(const curve_params* cp) {
+  if (!cp || !cp->p || !cp->a || !cp->b || !cp->gx || !cp->gy || !cp->n)
+    return 0;
+  /* Not NLIMBS(): it would wrap for a huge bytes. */
+  return cp->bytes != 0 && cp->bytes <= BIGINT_MAX_LIMBS * LIMB_BYTES;
+}
+
+int curve_load(curve_t* c, const curve_params* cp) {
+  if (!c || !curve_params_valid(cp)) return 0;
+
   c->bytes = cp->bytes;
   c->limbs = NLIMBS(cp->bytes);
   bigint_from_bytes(c->p, c->limbs, cp->p, cp->bytes);
@@ -17,6 +26,7 @@ void curve_load(curve_t* c, const curve_params* cp) {
   mod_add(c->b3, b2, c->b, c->p, c->limbs);
   modulus_init(&c->fp, c->p, c->limbs);
   modulus_init(&c->fn, c->order, c->limbs);
+  return 1;
 }
 
 int curve_is_on_curve(const curve_t* c, const limb_t* x, const limb_t* y) {

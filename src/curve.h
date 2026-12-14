@@ -31,7 +31,13 @@ typedef struct {
 extern const curve_params tecdsa_p256;
 extern const curve_params tecdsa_secp256k1;
 
-void curve_load(curve_t* c, const curve_params* params);
+/* 1 if params is non-NULL, complete and small enough for the fixed-size
+ * buffers, else 0. */
+int curve_params_valid(const curve_params* params);
+
+/* Fills c from params. Returns 0 and leaves c untouched if params is not
+ * valid. */
+int curve_load(curve_t* c, const curve_params* params);
 
 /* 1 if (x, y) is a valid affine point on the curve (coordinates < p), else 0.
  */
