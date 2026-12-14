@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fuzz key generation and signing in addition to verification; the signing
+  harness checks roundtrips and secp256k1 low-s output.
+
 ## 0.2.0 - 2026-12-14
 
 - Add secp256k1 support (`tecdsa_secp256k1`). The Wycheproof, interop,
