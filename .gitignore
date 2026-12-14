@@ -16,6 +16,7 @@ tests/test_wycheproof
 tests/interop
 tests/test_secp256k1
 fuzz/fuzz_verify
+fuzz/fuzz_sign
 fuzz/seed
 fuzz/corpus/
 bench/timing

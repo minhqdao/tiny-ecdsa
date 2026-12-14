@@ -41,7 +41,7 @@ OBJ   := $(SRC:.c=.o)
 TESTS := tests/test_bigint tests/test_modular tests/test_curve tests/test_ec \
          tests/test_ecdsa tests/test_hash tests/test_api tests/test_secp256k1
 
-.PHONY: all test clean timing fuzz fuzz-seed ctcheck wycheproof interop
+.PHONY: all test clean timing fuzz fuzz-verify fuzz-sign fuzz-seed ctcheck wycheproof interop
 .SECONDARY:
 
 all: libtecdsa.a $(EXAMPLES)
@@ -74,19 +74,29 @@ fuzz/seed: fuzz/seed.c libtecdsa.a
 
 # From source, not libtecdsa.a: coverage has to reach the library. No .d files,
 # so the headers are listed by hand.
-fuzz/fuzz_verify: fuzz/fuzz_verify.c $(SRC) \
-                  $(wildcard include/*.h src/*.h src/curves/*.h)
-	$(FUZZ_CC) $(FUZZ_CPPFLAGS) $(FUZZ_FLAGS) -o $@ fuzz/fuzz_verify.c $(SRC) $(LDLIBS)
+fuzz/fuzz_%: fuzz/fuzz_%.c $(SRC) \
+              $(wildcard include/*.h src/*.h src/curves/*.h)
+	$(FUZZ_CC) $(FUZZ_CPPFLAGS) $(FUZZ_FLAGS) -o $@ $< $(SRC) $(LDLIBS)
 
 fuzz-seed: fuzz/seed
-	@mkdir -p fuzz/corpus
-	./fuzz/seed p256 fuzz/corpus/valid-p256
-	./fuzz/seed secp256k1 fuzz/corpus/valid-secp256k1
+	@mkdir -p fuzz/corpus/verify fuzz/corpus/sign
+	./fuzz/seed p256 fuzz/corpus/verify/valid-p256
+	./fuzz/seed secp256k1 fuzz/corpus/verify/valid-secp256k1
+	./fuzz/seed sign-p256 fuzz/corpus/sign/valid-p256
+	./fuzz/seed sign-secp256k1 fuzz/corpus/sign/valid-secp256k1
 
-fuzz: fuzz/fuzz_verify fuzz-seed
+fuzz: fuzz-verify fuzz-sign
+
+fuzz-verify: fuzz/fuzz_verify fuzz-seed
 	@mkdir -p fuzz/crashes
 	./fuzz/fuzz_verify -max_total_time=$(FUZZ_SECONDS) -timeout=60 \
-	                   -max_len=161 -artifact_prefix=fuzz/crashes/ fuzz/corpus
+	                   -max_len=161 -artifact_prefix=fuzz/crashes/ \
+	                   fuzz/corpus/verify
+
+fuzz-sign: fuzz/fuzz_sign fuzz-seed
+	@mkdir -p fuzz/crashes
+	./fuzz/fuzz_sign -max_total_time=$(FUZZ_SECONDS) -timeout=60 \
+	                 -max_len=73 -artifact_prefix=fuzz/crashes/ fuzz/corpus/sign
 
 tests/%: tests/%.o libtecdsa.a
 	$(CC) $(LDFLAGS) -o $@ $< libtecdsa.a $(LDLIBS)
@@ -108,7 +118,8 @@ interop: tests/interop
 clean:
 	rm -f src/*.[od] src/curves/*.[od] tests/*.[od] examples/*.[od] \
 	      bench/*.[od] fuzz/*.[od] $(TESTS) examples/sign_verify bench/timing \
-	      fuzz/fuzz_verify fuzz/seed tests/ctcheck tests/test_wycheproof \
+	      fuzz/fuzz_verify fuzz/fuzz_sign fuzz/seed tests/ctcheck \
+	      tests/test_wycheproof \
 	      tests/interop libtecdsa.a
 	rm -rf fuzz/*.dSYM
 

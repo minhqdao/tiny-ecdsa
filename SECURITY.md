@@ -33,9 +33,9 @@ or libsecp256k1.
   physical attacks.
 - It doesn't reject malleated signatures: verification accepts both `(r, s)`
   and `(r, n - s)` on every curve.
-- Signing and key generation aren't fuzzed; only verification has a fuzzer,
-  and an input that reaches the arithmetic takes about 90 ms per curve
-  under the sanitizers on my machine.
+- Fuzzing is local-only; it isn't in CI because inputs that reach the arithmetic
+  are slow under the sanitizers: about 75 ms for a deep verify input and 150 ms
+  for a signing input on my machine.
 
 ## Building without an OS RNG
 

@@ -14,7 +14,7 @@ make test             # run the test suite
 make wycheproof       # run Wycheproof verification vectors
 make interop          # check against OpenSSL (needs Python)
 make timing           # timing smoke test
-make fuzz             # fuzz tecdsa_verify for 60 seconds
+make fuzz             # fuzz verification, signing and keygen (60s each)
 make ctcheck          # Valgrind constant-time check (Linux)
 ```
 
