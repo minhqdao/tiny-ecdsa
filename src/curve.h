@@ -32,7 +32,7 @@ extern const curve_params tecdsa_p256;
 extern const curve_params tecdsa_secp256k1;
 
 /* 1 if params is non-NULL, complete and small enough for the fixed-size
- * buffers, else 0. */
+ * buffers, else 0. Not a curve-validity check: the values are not examined. */
 int curve_params_valid(const curve_params* params);
 
 /* Fills c from params. Returns 0 and leaves c untouched if params is not

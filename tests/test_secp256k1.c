@@ -49,6 +49,10 @@ static void mul_small(ec_point* r, limb_t k, const ec_point* p) {
 static void test_curve_points(void) {
   limb_t y[M];
 
+  /* Montgomery needs odd moduli. */
+  CHECK(c.p[0] & 1);
+  CHECK(c.order[0] & 1);
+
   CHECK(curve_is_on_curve(&c, c.gx, c.gy));
   bigint_sub(y, c.p, c.gy, c.limbs); /* -G */
   CHECK(curve_is_on_curve(&c, c.gx, y));

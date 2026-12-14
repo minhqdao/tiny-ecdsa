@@ -46,6 +46,10 @@ static void test_p256_points(void) {
   curve_load(&c, &tecdsa_p256);
   n = c.limbs;
 
+  /* Montgomery needs odd moduli. */
+  CHECK(c.p[0] & 1);
+  CHECK(c.order[0] & 1);
+
   /* The generator satisfies the curve equation. */
   CHECK(curve_is_on_curve(&c, c.gx, c.gy));
 
